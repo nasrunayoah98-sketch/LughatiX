@@ -251,6 +251,17 @@ border:1px solid var(--line);border-radius:calc(22px * var(--site-radius-scale))
 .personal-notebook{border:2px solid #d9e8f7;border-radius:18px;padding:18px;background:linear-gradient(180deg,#f2f8ff,#fff);margin-top:24px}.personal-notebook-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}.personal-notebook-head h3{margin:0 0 5px;color:#214f79}.personal-notebook-head p{margin:5px 0;color:var(--muted);font-size:13px}.notes-award{background:#e4f7eb;color:#167342;border-radius:999px;padding:8px 11px;font-size:12px;font-weight:900;white-space:nowrap}.notes-toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:#e8f0f8;border:1px solid #d4e0ec;border-radius:12px 12px 0 0}.notes-toolbar select,.notes-toolbar button,.notes-color{border:1px solid #c7d5e3;background:#fff;border-radius:7px;padding:7px 9px;color:#26364a;font-weight:800}.notes-toolbar button{min-width:34px;cursor:pointer}.notes-color{display:flex;align-items:center;gap:5px}.notes-color input{width:24px;height:24px;border:0;padding:0;background:transparent}.notes-paper{background:repeating-linear-gradient(#fff 0,#fff 31px,#e7edf4 32px);border:1px solid #d5dfe9;border-top:0;min-height:300px;padding:22px;outline:none;font-family:Arial,sans-serif;font-size:16px;line-height:2;color:#1e293b;direction:ltr;text-align:left;overflow-wrap:anywhere}.notes-paper:focus{box-shadow:inset 0 0 0 2px #a8c8e5}.notes-youtube-frame{width:100%;max-width:900px;margin:14px auto;aspect-ratio:16/9;background:#101b35;border-radius:14px;overflow:hidden}.notes-youtube-frame #notesYoutubePlayer,.notes-youtube-frame iframe{width:100%;height:100%;border:0}.notes-paper-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:13px}.notes-earned{color:#167342;font-weight:900}.notes-admin-grid{display:grid;grid-template-columns:1fr;gap:12px}.notes-admin-grid textarea{width:100%;box-sizing:border-box}.notes-publish-toggle{display:flex;align-items:center;gap:10px;padding:12px;background:#f2f7fb;border-radius:10px;font-weight:800}.notes-topic-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.notes-topic-row{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--line);background:#fff;border-radius:9px;text-align:left;cursor:pointer}.notes-topic-row small{color:var(--muted)}
 @media(max-width:620px){.notes-mode-grid{gap:9px}.notes-mode-card{padding:15px 8px}.notes-mode-card b{font-size:14px}.personal-notebook{padding:12px}.notes-paper{min-height:250px;padding:14px}.notes-topic-list{grid-template-columns:1fr}.personal-notebook-head{flex-direction:column}}
 
+/* EduArabic welcome theme player */
+.welcome-song{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--site-primary);color:white;border-radius:16px;padding:14px 16px;margin-bottom:20px}
+.welcome-song-art{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#f3c64e;color:#173b5e;font-size:22px;flex-shrink:0}
+.welcome-song-info{flex:1;min-width:145px;display:grid;gap:3px}
+.welcome-song-info small{font-size:12px;opacity:.86}
+.welcome-song-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.welcome-song-controls button{border:1px solid rgba(255,255,255,.4);border-radius:10px;background:#fff;color:#173b5e;padding:8px 10px;font-weight:700}
+.welcome-song-controls button:disabled{opacity:.5;cursor:default}
+.welcome-song-controls input{width:84px;accent-color:#f3c64e}
+.welcome-song progress{width:100%;height:6px;accent-color:#f3c64e}
+@media(max-width:580px){.welcome-song-controls{width:100%}.welcome-song-controls input{flex:1;min-width:70px}}
 </style>
 </head>
 <body>
@@ -287,10 +298,23 @@ border:1px solid var(--line);border-radius:calc(22px * var(--site-radius-scale))
   <main id="appScreen" class="hide">
     <div class="app-layout">
       <aside class="sidebar"><div class="side-user"><div class="avatar" id="avatar">ع</div><strong id="sideName">Student</strong><small id="sideRole">STUDENT ACCOUNT</small></div><nav class="nav" id="nav"></nav></aside>
-      <div class="content" id="view"></div>
+      <div class="content">
+        <section id="welcomeSongPanel" class="welcome-song hide" aria-label="EduArabic welcome music">
+          <div class="welcome-song-art" aria-hidden="true">♫</div>
+          <div class="welcome-song-info"><strong>EduArabic · هَيَّا نَطِير!</strong><small id="welcomeSongStatus" role="status">Welcome theme song</small></div>
+          <div class="welcome-song-controls">
+            <button id="welcomeSongPlay" type="button" onclick="toggleWelcomeSong()">▶ Play</button>
+            <button id="welcomeSongMute" type="button" onclick="muteWelcomeSong()" aria-label="Mute welcome song">🔊</button>
+            <input id="welcomeSongVolume" type="range" min="0" max="100" step="1" value="30" aria-label="Welcome song volume" oninput="setWelcomeVolume(this.value)">
+          </div>
+          <progress id="welcomeSongProgress" max="1" value="0" aria-label="Song progress"></progress>
+        </section>
+        <div id="view"></div>
+      </div>
     </div>
   </main>
 </div>
+<audio id="welcomeSongAudio" src="eduarabic-theme.mp3" preload="none" playsinline></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   // SUPABASE CONNECTION
@@ -391,8 +415,9 @@ login(user);
 
 });
 
-function login(u){current=u;document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();}
+function login(u, playWelcome=true){current=u;activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();beginWelcomeSong(playWelcome);}
 async function logout() {
+    endWelcomeSong();
     stopBackgroundMusic();
 
     if (audioContext && audioContext.state !== 'closed') {
@@ -446,7 +471,7 @@ function buildNav() {
         </button>`;
 }
 
-function go(v){activeView=v;buildNav();render();}
+function go(v){if(activeView==='games'&&v!=='games')stopBackgroundMusic();activeView=v;buildNav();render();}
 
 let leaderboardStudents = [];
 
@@ -546,6 +571,7 @@ function render() {
         v.innerHTML = notesView();
         loadNotesModule();
     }
+    syncWelcomeSong();
 }
 
 // ================= EDUARABIC NOTES MODULE =================
@@ -935,6 +961,100 @@ let musicStep = 0;
 let activeOscillators = [];
 let musicEnabled = localStorage.getItem('eduArabicMusicEnabled') !== 'false';
 let soundEnabled = localStorage.getItem('eduArabicSoundEnabled') !== 'false';
+
+// Welcome MP3 is independent from in-game sound effects and vocabulary music.
+const welcomeAudio = document.getElementById('welcomeSongAudio');
+let welcomeWanted = false, welcomeReady = false, welcomeMessage = '', welcomeAttempt = 0;
+let welcomeVolume = 30;
+function welcomeAllowed(){
+    return current?.role === 'student' && activeView !== 'games' &&
+        !(activeView === 'notes' && notesMode === 'video');
+}
+function updateWelcomeSong(){
+    const panel=document.getElementById('welcomeSongPanel');
+    panel.classList.toggle('hide', !welcomeReady || !welcomeAllowed());
+    document.getElementById('welcomeSongPlay').textContent=welcomeAudio.paused?'▶ Play':'⏸ Pause';
+    document.getElementById('welcomeSongMute').textContent=welcomeAudio.muted||welcomeVolume===0?'🔇':'🔊';
+    document.getElementById('welcomeSongMute').setAttribute('aria-label',welcomeAudio.muted?'Unmute welcome song':'Mute welcome song');
+    document.getElementById('welcomeSongVolume').value=welcomeVolume;
+    document.getElementById('welcomeSongProgress').value=Number.isFinite(welcomeAudio.duration)&&welcomeAudio.duration>0?welcomeAudio.currentTime/welcomeAudio.duration:0;
+    document.getElementById('welcomeSongStatus').textContent=welcomeMessage ||
+      (!musicEnabled?'Music is off':welcomeAudio.ended?'Song finished · Play again':welcomeAudio.paused?'Welcome theme song · Ready to play':'Now playing · Welcome theme song');
+}
+function pauseWelcomeSong(){
+    welcomeAttempt++;
+    welcomeAudio.pause();
+    updateWelcomeSong();
+}
+function tryWelcomeSong(){
+    if(!welcomeReady || !welcomeAllowed() || !musicEnabled || !welcomeWanted || welcomeAudio.ended) return;
+    const attempt=++welcomeAttempt;
+    welcomeMessage='';
+    welcomeAudio.play().then(()=>{
+      if(attempt!==welcomeAttempt || !welcomeReady || !welcomeAllowed() || !welcomeWanted || !musicEnabled) return;
+      updateWelcomeSong();
+    }).catch(err=>{
+      if(attempt!==welcomeAttempt) return;
+      welcomeWanted=false;
+      welcomeMessage=err.name==='NotAllowedError'?'Tap Play to hear the welcome song.':'Unable to play · Check the MP3 file and tap Play.';
+      updateWelcomeSong();
+    });
+    updateWelcomeSong();
+}
+function syncWelcomeSong(){
+    if(!welcomeReady || !welcomeAllowed() || !musicEnabled || !welcomeWanted){
+      if(!welcomeAudio.paused) pauseWelcomeSong();
+      else updateWelcomeSong();
+      return;
+    }
+    if(welcomeAudio.paused && !welcomeAudio.ended) tryWelcomeSong();
+    else updateWelcomeSong();
+}
+function beginWelcomeSong(autoplay){
+    endWelcomeSong();
+    if(current?.role!=='student') return;
+    welcomeReady=true;
+    const saved=localStorage.getItem('eduArabicWelcomeVolume:'+current.id);
+    welcomeVolume=saved===null?30:Math.max(0,Math.min(100,Number(saved)||0));
+    welcomeAudio.volume=welcomeVolume/100;
+    welcomeAudio.muted=false;
+    welcomeWanted=autoplay && musicEnabled;
+    syncWelcomeSong();
+}
+function endWelcomeSong(){
+    welcomeReady=false; welcomeWanted=false; welcomeMessage='';
+    pauseWelcomeSong();
+    welcomeAudio.currentTime=0;
+    updateWelcomeSong();
+}
+function toggleWelcomeSong(){
+    if(!welcomeReady || !welcomeAllowed()) return;
+    if(!welcomeAudio.paused){welcomeWanted=false;welcomeMessage='';pauseWelcomeSong();return;}
+    if(!musicEnabled){
+      musicEnabled=true;
+      localStorage.setItem('eduArabicMusicEnabled','true');
+      saveAudioSettings();
+    }
+    if(welcomeAudio.ended) welcomeAudio.currentTime=0;
+    welcomeWanted=true;
+    tryWelcomeSong();
+}
+function setWelcomeVolume(value){
+    welcomeVolume=Math.max(0,Math.min(100,Number(value)||0));
+    welcomeAudio.volume=welcomeVolume/100;
+    welcomeAudio.muted=false;
+    if(current?.role==='student') localStorage.setItem('eduArabicWelcomeVolume:'+current.id,String(welcomeVolume));
+    updateWelcomeSong();
+}
+function muteWelcomeSong(){
+    if(welcomeVolume===0){setWelcomeVolume(30);return;}
+    welcomeAudio.muted=!welcomeAudio.muted;
+    updateWelcomeSong();
+}
+for(const event of ['play','pause','timeupdate','loadedmetadata','volumechange']) welcomeAudio.addEventListener(event,updateWelcomeSong);
+welcomeAudio.addEventListener('ended',()=>{welcomeWanted=false;welcomeMessage='';updateWelcomeSong();});
+welcomeAudio.addEventListener('error',()=>{if(welcomeReady){welcomeWanted=false;welcomeMessage='Unable to load the welcome song · Check the MP3 file.';updateWelcomeSong();}});
+
 function getAudioContext() {
     if (!audioContext) {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -1095,6 +1215,8 @@ saveAudioSettings();
     if (btn) {
         btn.textContent = musicEnabled ? '🎵 Music: ON' : '🎵 Music: OFF';
     }
+    if(!musicEnabled){welcomeWanted=false;pauseWelcomeSong();}
+    else updateWelcomeSong();
 }
 
 // Kawalan kesan bunyi
@@ -1478,7 +1600,8 @@ async function restoreSupabaseSession() {
         }
     }
 
-    login(user);
+    await loadAudioSettings();
+    login(user, false);
 }
 
 document.getElementById('registerForm').addEventListener('submit', async (e) => {
