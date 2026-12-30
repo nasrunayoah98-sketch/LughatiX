@@ -412,6 +412,37 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
 .cosmic-moon .cosmic-core::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 74% 65%,transparent 10%,rgba(8,36,64,.04) 50%,rgba(5,29,59,.08) 100%);pointer-events:none}
 @media(prefers-reduced-motion:reduce){.cosmic-sky{display:none!important}}
 
+
+/* LughatiX world clocks & local prayer reminder */
+.world-clock-panel{position:relative;z-index:1;max-width:1348px;margin:17px auto 0;padding:0 26px;color:var(--ink)}
+.world-clock-inner{display:grid;grid-template-columns:minmax(160px,1fr) minmax(155px,1fr) minmax(220px,1.35fr);gap:12px;align-items:stretch;border:1px solid #315d78;border-radius:17px;background:linear-gradient(125deg,#102a40ea,#0b1b2eea);padding:12px;box-shadow:0 8px 24px #010a1766}
+.world-clock-inner.clocks-only{grid-template-columns:repeat(2,minmax(0,1fr))}
+.prayer-clock-tile[hidden]{display:none!important}
+.world-clock-tile,.prayer-clock-tile{min-width:0;padding:9px 13px;border-radius:12px;background:#0a1c2f80;border:1px solid #34587180}
+.world-clock-tile small,.prayer-clock-tile small{display:block;color:#a9c7d9;font-size:11px;font-weight:700;line-height:1.4}
+.world-clock-digits{font-size:clamp(24px,3.2vw,36px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.5px;line-height:1.25;color:#b9f3ff;text-shadow:0 0 16px #21cbea60;display:inline-block;white-space:nowrap}
+.world-clock-tile time{display:block}.world-clock-tile .clock-date{margin-top:3px;color:#a9c7d9;font-size:11px}
+.world-clock-tile.mecca .world-clock-digits{color:#e7f5ff;text-shadow:0 0 14px #99dcff42}
+#localPrayerNotice{font-size:14px;font-weight:750;color:#d9f7ff;display:block;margin:4px 0;line-height:1.35}
+#localPrayerNotice[data-active=true]{color:#ffdf85}
+.prayer-clock-tile details{margin-top:5px}.prayer-clock-tile summary{font-size:12px;color:#7cecff;font-weight:750;cursor:pointer}
+.prayer-clock-settings{display:grid;gap:8px;padding-top:10px}
+.prayer-clock-settings select,.prayer-clock-settings input{width:100%;background:#0a1b2d;border:1px solid #416580;border-radius:8px;color:#edfaff;padding:8px;min-width:0}
+.prayer-clock-settings .btn{padding:8px;font-size:12px}
+.prayer-clock-help{font-size:11px;line-height:1.5;color:#a8c1d5;margin:0}
+.prayer-clock-help a{color:#a1efff}
+.prayer-times-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}
+.prayer-times-list[hidden]{display:none!important}
+.prayer-times-list div{min-width:0;text-align:center;background:#173247;border-radius:6px;padding:5px 2px}
+.prayer-times-list span{font-size:10px;color:#bdd9e8;display:block}.prayer-times-list b{font-size:12px;color:#dff8ff;font-variant-numeric:tabular-nums}
+.prayer-manual-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.prayer-manual-fields label{font-size:11px;color:#a9c7d9}
+.world-clock-tile.prayer-alert{border-color:#ffcf63;box-shadow:0 0 17px #fdc95b40}
+.world-clock-tile.prayer-alert .world-clock-digits{color:#ffe4a3;text-shadow:0 0 16px #ffd47699;animation:prayerDigitsShake 2s ease-in-out infinite}
+@keyframes prayerDigitsShake{0%,36%,100%{transform:translateX(0)}5%,15%,25%{transform:translateX(-3px)}10%,20%,30%{transform:translateX(3px)}}
+@media(max-width:900px){.world-clock-inner{grid-template-columns:1fr 1fr}.prayer-clock-tile{grid-column:1/-1}}
+@media(max-width:580px){.world-clock-panel{padding:0 14px;margin:10px auto 0}.world-clock-inner{padding:8px;gap:6px}.world-clock-tile,.prayer-clock-tile{padding:8px}.world-clock-digits{font-size:clamp(19px,5.7vw,30px)}}
+@media(prefers-reduced-motion:reduce){.world-clock-tile.prayer-alert .world-clock-digits{animation:none}}
+
 </style>
 </head>
 <body>
@@ -423,6 +454,52 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
     <div class="brand"><img class="logo" src="lughatix-icon.png" alt="" width="46" height="46"><div><span class="brand-name">Lughati<span>X</span></span><small lang="ar">لُغَتِي · ARABIC LEARNING</small></div></div>
     <div class="top-actions"><span>Learn · Play · Master</span><button id="topLogin" class="btn btn-gold btn-small" onclick="logout()" style="display:none">Log out ↗</button></div>
   </header>
+  <section id="worldClockPanel" class="world-clock-panel" aria-label="Waktu semasa dan waktu solat">
+    <div id="worldClockInner" class="world-clock-inner clocks-only">
+      <div id="localClockTile" class="world-clock-tile">
+        <small id="localClockLabel">WAKTU TEMPATAN · الْوَقْتُ الْمَحَلِّيُّ</small>
+        <time id="localClockValue" class="world-clock-digits">--:--:--</time>
+        <div id="localClockDate" class="clock-date"></div>
+      </div>
+      <div class="world-clock-tile mecca">
+        <small>MEKAH · مَكَّةُ الْمُكَرَّمَةُ</small>
+        <time id="meccaClockValue" class="world-clock-digits">--:--:--</time>
+        <div id="meccaClockDate" class="clock-date"></div>
+      </div>
+      <div id="studentPrayerTile" class="prayer-clock-tile" hidden>
+        <small>WAKTU SOLAT · أَوْقَاتُ الصَّلَاةِ</small>
+        <span id="localPrayerNotice" aria-live="off">Pilih lokasi untuk waktu solat</span>
+        <small id="prayerClockSource">Jam mengikut zon waktu peranti.</small>
+        <button type="button" id="quickLocationPermission" class="btn btn-primary btn-small" style="margin-top:7px">◉ Benarkan lokasi</button>
+        <details id="prayerClockDetails">
+          <summary>Lokasi &amp; jadual solat</summary>
+          <div class="prayer-clock-settings">
+            <label for="prayerCitySelect" class="prayer-clock-help">Atau pilih bandar secara manual (Malaysia)</label>
+            <select id="prayerCitySelect"><option value="">Zon waktu peranti / tiada bandar</option></select>
+            <p id="prayerLocationStatus" role="status" class="prayer-clock-help">Lokasi tidak dihantar ke Supabase. Kebenaran GPS adalah pilihan.</p>
+            <div id="todayPrayerTimes" class="prayer-times-list" hidden></div>
+            <p class="prayer-clock-help">Anggaran tempatan: bukan takwim rasmi. Semak <a href="https://www.e-solat.gov.my/" target="_blank" rel="noopener noreferrer">e-Solat JAKIM</a> atau jadual pihak berkuasa setempat.</p>
+            <details>
+              <summary>Masukkan jadual rasmi hari ini</summary>
+              <form id="manualPrayerForm" class="prayer-clock-settings">
+                <p id="manualPrayerDate" class="prayer-clock-help"></p>
+                <div class="prayer-manual-fields">
+                  <label>Subuh<input type="time" name="subuh" required></label>
+                  <label>Zohor<input type="time" name="zohor" required></label>
+                  <label>Asar<input type="time" name="asar" required></label>
+                  <label>Maghrib<input type="time" name="maghrib" required></label>
+                  <label>Isyak<input type="time" name="isyak" required></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan jadual hari ini</button>
+                <button type="button" id="clearManualPrayer" class="btn btn-light">Guna semula anggaran lokasi</button>
+              </form>
+            </details>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section id="loginScreen" class="login-wrap">
     <div class="hero">
       <img class="hero-emblem" src="lughatix-cinematic.png" alt="LughatiX · لُغَتِي" width="1254" height="1254" fetchpriority="high">
@@ -568,7 +645,7 @@ login(user);
 
 });
 
-function login(u, playWelcome=true){current=u;activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();beginWelcomeSong(playWelcome);}
+function login(u, playWelcome=true){current=u;window.syncLughatiPrayerSession?.();activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();beginWelcomeSong(playWelcome);}
 async function logout() {
     stopGlobalRanking(); resetGlobalRanking();
     endWelcomeSong();
@@ -580,6 +657,7 @@ async function logout() {
     }
 
     current = null;
+    window.syncLughatiPrayerSession?.();
 
     await supabaseClient.auth.signOut();
 
@@ -1956,6 +2034,210 @@ restoreSupabaseSession();
   else if(typeof preference.addListener==="function")preference.addListener(start);
   window.addEventListener("pagehide",stop);
   window.addEventListener("pageshow",e=>{if(e.persisted)start();});
+  start();
+})();
+</script>
+
+
+<script>
+/* Dual world clocks and optional, entirely client-side location-based prayer reminder.
+   GPS is requested only after a user gesture; location coordinates are not persisted
+   or sent to Supabase / a prayer-time API. Estimates use local solar geometry. */
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const names=["Subuh","Zohor","Asar","Maghrib","Isyak"];
+  const CITY={
+    kl:["Kuala Lumpur",3.139,101.6869],shahalam:["Shah Alam",3.0738,101.5183],
+    putrajaya:["Putrajaya",2.9264,101.6964],johor:["Johor Bahru",1.4927,103.7414],
+    melaka:["Melaka",2.1896,102.2501],seremban:["Seremban",2.7297,101.9381],
+    kuantan:["Kuantan",3.8077,103.326],terengganu:["Kuala Terengganu",5.3296,103.137],
+    kotabharu:["Kota Bharu",6.1254,102.238],ipoh:["Ipoh",4.5975,101.0901],
+    penang:["George Town",5.4141,100.3288],alorsetar:["Alor Setar",6.1248,100.3678],
+    kangar:["Kangar",6.433,100.1986],kuching:["Kuching",1.5533,110.3592],
+    kk:["Kota Kinabalu",5.9804,116.0735],labuan:["Labuan",5.2831,115.2308],
+    tawau:["Tawau",4.2500,117.891],sandakan:["Sandakan",5.8394,118.1172],miri:["Miri",4.3995,113.9914]
+  };
+  const deviceZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kuala_Lumpur";
+  let locationChoice=null,manual=null,choiceToken=0,studentSession=null;
+  let scheduleKey="",schedule=[],nextDay=[],ticker=null,lastDay="";
+  const fmtCache=new Map();
+  function format(date,zone,kind){
+    const key=zone+"|"+kind;
+    if(!fmtCache.has(key)){
+      const opts=kind==="time"?{hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}:
+        kind==="short"?{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}:
+        kind==="date"?{weekday:"short",day:"numeric",month:"short",year:"numeric"}:
+        {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"};
+      fmtCache.set(key,new Intl.DateTimeFormat(kind==="parts"?"en-CA":"ms-MY",{...opts,timeZone:zone}));
+    }
+    return fmtCache.get(key);
+  }
+  function parts(date,zone){
+    const out={};for(const p of format(date,zone,"parts").formatToParts(date))if(p.type!=="literal")out[p.type]=Number(p.value);
+    return {y:out.year,m:out.month,d:out.day,h:out.hour,min:out.minute,s:out.second};
+  }
+  const dateKey=p=>p.y+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0");
+  const nextDate=p=>{const d=new Date(Date.UTC(p.y,p.m-1,p.d+1));return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()};};
+  function localTimeToEpoch(p,time,zone){
+    const [h,m]=time.split(":").map(Number);const target=Date.UTC(p.y,p.m-1,p.d,h,m,0);
+    let guess=target;
+    for(let i=0;i<3;i++){const q=parts(new Date(guess),zone);guess+=target-Date.UTC(q.y,q.m-1,q.d,q.h,q.min,q.s);}
+    return guess;
+  }
+  const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
+  // Solar ephemeris and equation of time with standard trigonometry.
+  // Fajr -18°, Isha -18°; Shafi'i Asr shadow factor 1; sea-level sunset.
+  // These are educational estimates and can differ from official zone timetables.
+  function sunParams(ms){
+    const t=(ms/86400000+2440587.5-2451545)/36525;
+    const L=(280.46646+t*(36000.76983+t*.0003032))%360;
+    const M=357.52911+t*(35999.05029-.0001537*t);
+    const e=.016708634-t*(.000042037+.0000001267*t);
+    const C=Math.sin(rad(M))*(1.914602-t*(.004817+.000014*t))+Math.sin(rad(2*M))*(.019993-.000101*t)+Math.sin(rad(3*M))*.000289;
+    const omega=125.04-1934.136*t;
+    const lambda=L+C-.00569-.00478*Math.sin(rad(omega));
+    const eps=23+(26+(21.448-t*(46.815+t*(.00059-t*.001813)))/60)/60+.00256*Math.cos(rad(omega));
+    const dec=Math.asin(Math.sin(rad(eps))*Math.sin(rad(lambda)));
+    const y=Math.tan(rad(eps)/2)**2;
+    const eq=4*deg(y*Math.sin(rad(2*L))-2*e*Math.sin(rad(M))+4*e*y*Math.sin(rad(M))*Math.cos(rad(2*L))-.5*y*y*Math.sin(rad(4*L))-1.25*e*e*Math.sin(rad(2*M)));
+    return {dec,eq};
+  }
+  function calculatePrayer(p,lat,lon){
+    const base=Date.UTC(p.y,p.m-1,p.d),phi=rad(lat);
+    let noon=720-4*lon;
+    for(let i=0;i<3;i++)noon=720-4*lon-sunParams(base+noon*60000).eq;
+    function event(altitude,sign,isAsr=false){
+      let min=noon;
+      for(let i=0;i<4;i++){
+        const {eq,dec}=sunParams(base+min*60000);
+        const alt=isAsr?Math.atan(1/(1+Math.tan(Math.abs(phi-dec)))):rad(altitude);
+        const ratio=(Math.sin(alt)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec));
+        if(!Number.isFinite(ratio)||ratio<-1||ratio>1)return null;
+        min=720-4*lon-eq+sign*4*deg(Math.acos(ratio));
+      }
+      return Math.ceil(min);
+    }
+    const mins=[event(-18,-1),Math.ceil(noon)+2,event(0,1,true),event(-.833,1),event(-18,1)];
+    if(mins.some(x=>x===null||!Number.isFinite(x)))return [];
+    return mins.map((m,i)=>({name:names[i],time:base+m*60000}));
+  }
+  const citySelect=$("prayerCitySelect");
+  for(const [id,c] of Object.entries(CITY)){const o=document.createElement("option");o.value=id;o.textContent=c[0];citySelect.append(o);}
+  function isStudentSession(){return typeof current!=="undefined"&&current?.role==="student"&&current.id!=null;}
+  function syncStudentSession(){
+    const studentId=isStudentSession()?String(current.id):null;
+    if(studentId===studentSession)return;
+    studentSession=studentId;
+    choiceToken++;locationChoice=null;manual=null;scheduleKey="";schedule=[];nextDay=[];lastDay="";
+    citySelect.value="";
+    $("quickLocationPermission").disabled=false;
+    $("quickLocationPermission").textContent="◉ Benarkan lokasi";
+    $("prayerClockDetails").open=false;
+    $("manualPrayerForm").reset();
+    $("todayPrayerTimes").replaceChildren();
+    $("todayPrayerTimes").hidden=true;
+    $("localPrayerNotice").dataset.active="false";
+    $("localPrayerNotice").textContent="Pilih lokasi untuk waktu solat";
+    $("prayerLocationStatus").textContent="Lokasi tidak dihantar ke Supabase. Kebenaran GPS adalah pilihan.";
+    $("localClockTile").classList.toggle("prayer-alert",false);
+    $("studentPrayerTile").hidden=studentId===null;
+    $("worldClockInner").classList.toggle("clocks-only",studentId===null);
+  }
+  function zoneNow(){return locationChoice?.zone||deviceZone();}
+  function clearManual(){manual=null;scheduleKey="";}
+  function setCity(value){
+    if(!isStudentSession())return;
+    choiceToken++;
+    $("quickLocationPermission").disabled=false;
+    locationChoice=CITY[value]?{name:CITY[value][0],lat:CITY[value][1],lon:CITY[value][2],zone:"Asia/Kuala_Lumpur"}:null;
+    clearManual();
+    $("prayerLocationStatus").textContent=locationChoice?"Bandar pilihan: "+locationChoice.name+". Kiraan anggaran.":"Pilih bandar atau benarkan lokasi semasa.";
+    $("quickLocationPermission").textContent="◉ Benarkan lokasi";tick();
+  }
+  citySelect.addEventListener("change",()=>setCity(citySelect.value));
+  $("quickLocationPermission").addEventListener("click",()=>{
+    if(!isStudentSession())return;
+    if(!navigator.geolocation){$("prayerClockDetails").open=true;$("prayerLocationStatus").textContent="GPS tidak tersedia. Sila pilih bandar atau jadual rasmi.";return;}
+    const token=++choiceToken;
+    $("quickLocationPermission").disabled=true;
+    $("prayerLocationStatus").textContent="Meminta kebenaran lokasi daripada pelayar…";
+    $("prayerClockDetails").open=true;
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(token!==choiceToken||!isStudentSession())return;
+      if(!Number.isFinite(coords.latitude)||!Number.isFinite(coords.longitude)){
+        $("quickLocationPermission").disabled=false;$("prayerLocationStatus").textContent="Lokasi tidak sah. Sila pilih bandar.";return;
+      }
+      locationChoice={name:"Lokasi semasa",lat:coords.latitude,lon:coords.longitude,zone:deviceZone()};
+      citySelect.value="";
+      clearManual();$("quickLocationPermission").disabled=false;$("quickLocationPermission").textContent="◉ Kemas kini lokasi";
+      $("prayerLocationStatus").textContent="Lokasi dibenarkan. Koordinat digunakan dalam tab ini sahaja.";
+      tick();
+    },error=>{
+      if(token!==choiceToken||!isStudentSession())return;
+      $("quickLocationPermission").disabled=false;
+      $("prayerLocationStatus").textContent=error.code===1?"Kebenaran lokasi ditolak. Pilih bandar secara manual.":"Lokasi tidak tersedia. Pilih bandar secara manual atau cuba lagi.";
+      tick();
+    },{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+  });
+  $("manualPrayerForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    if(!isStudentSession())return;
+    const zone=zoneNow(),now=new Date(),p=parts(now,zone);
+    const values=names.map(n=>e.target.elements[n.toLowerCase()].value);
+    if(values.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))||values.some((x,i)=>i>0&&x<=values[i-1])){
+      $("prayerLocationStatus").textContent="Masukkan lima waktu yang sah mengikut urutan Subuh hingga Isyak.";return;
+    }
+    manual={key:dateKey(p),zone,times:values};scheduleKey="";
+    $("prayerLocationStatus").textContent="Jadual hari ini telah disimpan untuk tab ini. Sila kemas kini setiap hari.";
+    tick();
+  });
+  $("clearManualPrayer").addEventListener("click",()=>{if(!isStudentSession())return;clearManual();$("manualPrayerForm").reset();$("prayerLocationStatus").textContent="Jadual manual dibuang.";tick();});
+
+  function tick(){
+    syncStudentSession();
+    const now=new Date(),ms=now.getTime(),zone=zoneNow(),p=parts(now,zone),day=dateKey(p);
+    const displayLocal=locationChoice?.name||(zone==="Asia/Kuala_Lumpur"?"Malaysia":"Peranti");
+    $("localClockLabel").textContent=displayLocal.toUpperCase()+" · الْوَقْتُ الْمَحَلِّيُّ";
+    $("localClockValue").textContent=format(now,zone,"time").format(now);
+    $("meccaClockValue").textContent=format(now,"Asia/Riyadh","time").format(now);
+    $("localClockDate").textContent=format(now,zone,"date").format(now);
+    $("meccaClockDate").textContent=format(now,"Asia/Riyadh","date").format(now);
+    if(!isStudentSession())return;
+    $("manualPrayerDate").textContent="Tarikh: "+format(now,zone,"date").format(now)+" · "+zone;
+    if(lastDay&&lastDay!==day&&manual){manual=null;$("manualPrayerForm").reset();$("prayerLocationStatus").textContent="Tarikh berubah. Sila masukkan jadual rasmi hari baharu.";}
+    lastDay=day;
+    const manualToday=manual&&manual.key===day&&manual.zone===zone;
+    const key=day+"|"+zone+"|"+(locationChoice?locationChoice.lat+","+locationChoice.lon:"none")+"|"+(manualToday?manual.times.join(","):"estimate");
+    if(key!==scheduleKey){
+      scheduleKey=key;
+      schedule=manualToday?names.map((name,i)=>({name,time:localTimeToEpoch(p,manual.times[i],zone)})):locationChoice?calculatePrayer(p,locationChoice.lat,locationChoice.lon):[];
+      nextDay=locationChoice&&!manualToday?calculatePrayer(nextDate(p),locationChoice.lat,locationChoice.lon):[];
+      const list=$("todayPrayerTimes");
+      list.hidden=!schedule.length;
+      list.replaceChildren();
+      for(const prayer of schedule){const item=document.createElement("div"),label=document.createElement("span"),time=document.createElement("b");label.textContent=prayer.name;time.textContent=format(new Date(prayer.time),zone,"short").format(new Date(prayer.time));item.append(label,time);list.append(item);}
+    }
+    const active=schedule.find(x=>ms>=x.time&&ms<x.time+60000);
+    const upcoming=schedule.concat(nextDay).find(x=>x.time>ms);
+    const notice=$("localPrayerNotice");
+    notice.dataset.active=active?"true":"false";
+    $("localClockTile").classList.toggle("prayer-alert",!!active);
+    if(active)notice.textContent=(manualToday?"Masuk waktu ":"Anggaran masuk waktu ")+active.name;
+    else if(upcoming){
+      const seconds=Math.max(0,Math.ceil((upcoming.time-ms)/1000));
+      const hrs=Math.floor(seconds/3600),mins=Math.floor(seconds/60)%60,sec=seconds%60;
+      notice.textContent=upcoming.name+" · "+format(new Date(upcoming.time),zone,"short").format(new Date(upcoming.time))+" · "+String(hrs).padStart(2,"0")+":"+String(mins).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+    }else if(schedule.length)notice.textContent="Waktu seterusnya: kemas kini jadual esok";
+    else notice.textContent=locationChoice?"Tiada anggaran sah; masukkan jadual rasmi":"Pilih lokasi untuk waktu solat";
+    $("prayerClockSource").textContent=manualToday?"Jadual rasmi yang dimasukkan oleh pengguna.":locationChoice?"Anggaran astronomi · 18°/18°, Asar Syafi‘i. Semak jadual rasmi.":"Jam mengikut zon waktu peranti.";
+  }
+  function stop(){if(ticker!==null){clearInterval(ticker);ticker=null;}}
+  function start(){stop();tick();if(!document.hidden)ticker=setInterval(tick,1000);}
+  document.addEventListener("visibilitychange",start);
+  window.addEventListener("pagehide",stop);
+  window.addEventListener("pageshow",e=>{if(e.persisted)start();});
+  window.syncLughatiPrayerSession=tick;
   start();
 })();
 </script>
