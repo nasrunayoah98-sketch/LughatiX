@@ -371,6 +371,17 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
 @media(max-width:580px){.topbar{height:65px}.brand-name{font-size:22px}.brand small{font-size:8px}.login-wrap{padding:18px 15px 32px;gap:18px}.hero-emblem{width:min(100%,245px);border-radius:16px}.hero h1{font-size:26px;margin:14px 0 6px}.hero p{font-size:13px}.hero-stats{gap:15px;margin-top:14px}.hero-stats strong{font-size:18px}.login-card{padding:22px}.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.student-nav-ar{font-size:13px;overflow-wrap:anywhere}.student-nav-en{font-size:11px}.student-nav-icon{font-size:19px;min-width:22px}.student-nav-item{padding:8px!important}.sidebar{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-card{padding:12px}.grid-two,.games,.admin-grid{grid-template-columns:1fr}.answers{grid-template-columns:1fr}.welcome{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){#app::before,.hero-emblem,.cinematic-splash img{animation:none}.cinematic-splash{display:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
+
+/* Global ranking: compact, accessible, matching the cinematic palette. */
+.global-actions{display:flex;flex-wrap:wrap;gap:8px}
+.global-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:0 0 20px}
+.global-metric{background:linear-gradient(135deg,#163b56,#0d2338);border:1px solid #37718d;border-radius:18px;padding:19px;box-shadow:0 12px 28px #020c1766;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.global-metric small{display:block;width:100%;color:#b9d5e5;font-weight:750;font-size:13px}.global-metric strong{font-size:clamp(26px,4vw,40px);color:#6ce9ff;text-shadow:0 0 18px #23c5ea40;line-height:1.1;letter-spacing:-1px}
+.global-metric button{margin-left:auto}.global-search{margin:0 0 8px}.global-result-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);margin:10px 0}
+.global-rank-table td{padding:13px 10px}.global-rank-table td:nth-child(3){color:#83edff}.global-rank-table tbody tr.global-rank-me td{background:#17506755;border-top:1px solid #57dbf0;border-bottom:1px solid #57dbf0}.global-position{font-size:15px;font-weight:800;color:#e5f6ff}.global-rank-num{color:var(--muted);margin-left:5px}.global-you{display:inline-block;border-radius:6px;padding:3px 6px;background:#46cfe7;color:#082536;font-size:10px;font-weight:800}
+.global-pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px}.global-pagination form{display:flex;align-items:center;gap:7px;font-size:12px;color:#b8d0e3}.global-pagination input{width:65px;background:#0b1d2f;color:#e8f7ff;border:1px solid #35546c;border-radius:9px;padding:8px}.global-pagination button:disabled,.global-metric button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+@media(max-width:580px){.global-pagination{justify-content:center}.global-metric{padding:15px}.global-actions{width:100%}.global-panel{padding:14px}.global-rank-table td{padding:10px 7px}}
+
 </style>
 </head>
 <body>
@@ -506,6 +517,7 @@ errorBox.textContent = '';
 
 if (user.role === 'teacher') {
     const rosterResult = await loadStudents(user.role);
+    await loadLeaderboard();
 
     if (rosterResult.error) {
         errorBox.textContent =
@@ -527,6 +539,7 @@ login(user);
 
 function login(u, playWelcome=true){current=u;activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();beginWelcomeSong(playWelcome);}
 async function logout() {
+    stopGlobalRanking(); resetGlobalRanking();
     endWelcomeSong();
     stopBackgroundMusic();
 
@@ -581,28 +594,98 @@ function buildNav() {
         </button>`;
 }
 
-function go(v){if(activeView==='games'&&v!=='games')stopBackgroundMusic();activeView=v;buildNav();render();}
+function go(v){if(activeView==='games'&&v!=='games')stopBackgroundMusic();if(activeView==='leaderboard'&&v!=='leaderboard')stopGlobalRanking();activeView=v;buildNav();render();}
 
 let leaderboardStudents = [];
+let globalSummary = null;
+const GLOBAL_PAGE_SIZE=100;
+let globalRankState={page:1,search:'',result:null,error:'',busy:false,lastUpdated:null};
+let globalRankTimer=null,globalSearchTimer=null,globalRankSeq=0;
 
-async function loadLeaderboard() {
-    const { data, error } = await supabaseClient.rpc('student_leaderboard');
-
-    if (error) {
-        console.error('Leaderboard loading failed:', error);
-        return false;
-    }
-
-    leaderboardStudents = (data || []).map(p => ({
-        id: p.id || '',
-        name: p.full_name || 'Unnamed student',
-        studentCode: p.student_code || '',
-        score: Number(p.total_points) || 0,
-        games: Number(p.games_played) || 0,
-        active: true
-    }));
-
-    return true;
+function normaliseGlobalRows(rows){
+  return (Array.isArray(rows)?rows:[]).map(p=>({
+    globalRank:Number(p.global_rank)||0,
+    name:p.full_name||'Unnamed student',studentCode:p.student_code||'',
+    score:Number(p.total_points)||0,games:Number(p.games_played)||0,isMe:p.is_me===true,active:true
+  }));
+}
+function applyGlobalSummary(data){
+  globalSummary={total:Number(data.total)||0,ownRank:data.own_rank==null?null:Number(data.own_rank),ownPoints:data.own_points,ownGames:data.own_games};
+  if(current?.role==='student'&&data.own_points!=null){current.score=Number(data.own_points)||0;current.games=Number(data.own_games)||0;}
+}
+async function loadLeaderboard(){
+  try{
+    const {data,error}=await supabaseClient.rpc('lughatix_global_ranking',{p_page:1,p_page_size:8,p_search:''});
+    if(error||!data){console.error('Global ranking unavailable:',error);globalSummary=null;leaderboardStudents=[];return false;}
+    applyGlobalSummary(data);leaderboardStudents=normaliseGlobalRows(data.rows);return true;
+  }catch(error){console.error('Global ranking unavailable:',error);globalSummary=null;leaderboardStudents=[];return false;}
+}
+function resetGlobalRanking(){
+  globalRankState={page:1,search:'',result:null,error:'',busy:false,lastUpdated:null};
+  globalSummary=null;leaderboardStudents=[];
+}
+function stopGlobalRanking(){
+  clearInterval(globalRankTimer);globalRankTimer=null;clearTimeout(globalSearchTimer);globalSearchTimer=null;
+  globalRankSeq++;globalRankState.busy=false;
+}
+function startGlobalRanking(){
+  stopGlobalRanking();
+  refreshGlobalRanking();
+  // Refresh only while the actual scoreboard is visible.
+  globalRankTimer=setInterval(()=>{if(current&&activeView==='leaderboard'&&!document.hidden&&!globalRankState.busy)refreshGlobalRanking(true);},60000);
+}
+async function refreshGlobalRanking(background=false){
+  if(!current||activeView!=='leaderboard')return;
+  const sequence=++globalRankSeq, userId=current.id, page=globalRankState.page, search=globalRankState.search;
+  globalRankState.busy=true;globalRankState.error='';paintGlobalRanking();
+  try{
+    const {data,error}=await supabaseClient.rpc('lughatix_global_ranking',{p_page:page,p_page_size:GLOBAL_PAGE_SIZE,p_search:search});
+    if(sequence!==globalRankSeq||current?.id!==userId||activeView!=='leaderboard')return;
+    if(error||!data)throw new Error(error?.message||'No ranking data returned.');
+    globalRankState.result={total:Number(data.total)||0,filteredTotal:Number(data.filtered_total)||0,page:Number(data.page)||1,rows:normaliseGlobalRows(data.rows)};
+    globalRankState.page=globalRankState.result.page;
+    globalRankState.lastUpdated=new Date();applyGlobalSummary(data);
+    if(!search&&globalRankState.page===1)leaderboardStudents=globalRankState.result.rows.slice(0,8);
+  }catch(error){
+    if(sequence!==globalRankSeq||current?.id!==userId||activeView!=='leaderboard')return;
+    console.error('Global ranking request failed:',error);
+    globalRankState.error='Unable to load ranking. Check the SQL upgrade and connection, then refresh.';
+  }finally{
+    if(sequence===globalRankSeq&&current?.id===userId&&activeView==='leaderboard'){globalRankState.busy=false;paintGlobalRanking();}
+  }
+}
+function globalRankingSearch(value){
+  clearTimeout(globalSearchTimer);globalRankSeq++;
+  globalRankState.search=String(value||'').trim().slice(0,100);globalRankState.page=1;globalRankState.result=null;globalRankState.error='';globalRankState.busy=true;
+  paintGlobalRanking();globalSearchTimer=setTimeout(()=>refreshGlobalRanking(),350);
+}
+function setGlobalRankPage(value){
+  clearTimeout(globalSearchTimer);
+  const available=Math.max(1,Math.ceil((globalRankState.result?.filteredTotal||0)/GLOBAL_PAGE_SIZE));
+  const page=Math.max(1,Math.min(available,Math.floor(Number(value)||1)));
+  globalRankState.page=page;globalRankState.result=null;refreshGlobalRanking();
+}
+function jumpToOwnGlobalRank(){
+  if(!globalSummary?.ownRank)return;
+  clearTimeout(globalSearchTimer);
+  globalRankState.search='';globalRankState.page=Math.ceil(globalSummary.ownRank/GLOBAL_PAGE_SIZE);globalRankState.result=null;
+  const input=document.getElementById('globalRankSearch');if(input)input.value='';
+  refreshGlobalRanking();
+}
+function paintGlobalRanking(){
+  const box=document.getElementById('globalRankResults');if(!box)return;
+  const state=globalRankState,result=state.result;
+  const own=document.getElementById('globalOwnPosition'),total=document.getElementById('globalStudentTotal'),jump=document.getElementById('globalJumpOwn');
+  if(own)own.textContent=globalSummary?.ownRank?'#'+globalSummary.ownRank.toLocaleString():'—';
+  if(total)total.textContent=globalSummary?globalSummary.total.toLocaleString():'—';
+  if(jump)jump.disabled=!globalSummary?.ownRank||state.busy;
+  const status=document.getElementById('globalRankStatus');
+  if(status)status.textContent=state.error|| (state.busy?'Updating ranking…':state.lastUpdated?'Updated '+state.lastUpdated.toLocaleTimeString()+' · Refreshes every 60s while open':'Loading ranking…');
+  if(!result){box.innerHTML='<p class="sub" role="status">'+esc(state.error||'Loading rankings…')+'</p>';return;}
+  const pages=Math.max(1,Math.ceil(result.filteredTotal/GLOBAL_PAGE_SIZE));
+  const from=result.filteredTotal?(result.page-1)*GLOBAL_PAGE_SIZE+1:0,to=(result.page-1)*GLOBAL_PAGE_SIZE+result.rows.length;
+  const rows=result.rows.map(s=>`<tr class="${s.isMe?'global-rank-me':''}"><td><span class="global-position">${s.globalRank<=3?['🥇','🥈','🥉'][s.globalRank-1]:'#'+s.globalRank.toLocaleString()}</span><small class="global-rank-num">${s.globalRank<=3?'#'+s.globalRank:''}</small></td><td><b>${esc(s.name)}</b>${s.isMe?' <span class="global-you">You</span>':''}<br><small class="sub">${esc(s.studentCode)}</small></td><td><b>${s.score.toLocaleString()}</b></td><td>${s.games.toLocaleString()}</td><td><span class="level-tag ${rank(s.score)[1]}">${rank(s.score)[0]}</span></td></tr>`).join('');
+  box.innerHTML=`<div class="global-result-meta"><span>${from.toLocaleString()}–${to.toLocaleString()} of ${result.filteredTotal.toLocaleString()} ${state.search?'matching':'registered'} students</span><span>Page ${result.page} of ${pages}</span></div><div class="table-wrap"><table class="global-rank-table"><thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Games</th><th>Level</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No matching students.</td></tr>'}</tbody></table></div><div class="global-pagination"><button class="btn btn-light" onclick="setGlobalRankPage(${result.page-1})" ${result.page<=1||state.busy?'disabled':''}>← Previous</button><form onsubmit="event.preventDefault();setGlobalRankPage(this.elements.page.value)"><label for="globalPageInput">Page</label><input id="globalPageInput" name="page" type="number" value="${result.page}" min="1" max="${pages}" required><button class="btn btn-light" type="submit" ${state.busy?'disabled':''}>Go</button></form><button class="btn btn-light" onclick="setGlobalRankPage(${result.page+1})" ${result.page>=pages||state.busy?'disabled':''}>Next →</button></div>`;
 }
 
 function students() {
@@ -619,11 +702,9 @@ function greeting(){return new Date().getHours()<12?'Good morning':new Date().ge
 function stat(label,value,sub){return `<div class="stat-card"><small>${label}</small><strong>${value}</strong><em>${sub}</em></div>`;}
 
 function leaderboard(limit = 8) {
-    const rows = current?.role === 'teacher'
-        ? students()
-        : leaderboardStudents;
+    const rows = leaderboardStudents;
 
-    const sorted = [...rows].sort((a, b) => b.score - a.score);
+    const sorted = [...rows].sort((a, b) => (a.globalRank && b.globalRank ? a.globalRank-b.globalRank : b.score-a.score));
 
     return `<div class="table-wrap">
         <table>
@@ -639,7 +720,7 @@ function leaderboard(limit = 8) {
             <tbody>
                 ${sorted.slice(0, limit).map((s, i) => `
                     <tr>
-                        <td><span class="rank-no">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span></td>
+                        <td><span class="rank-no">${(s.globalRank||i+1)<=3?['🥇','🥈','🥉'][(s.globalRank||i+1)-1]:(s.globalRank||i+1).toLocaleString()}</span></td>
                         <td><b>${esc(s.name)}</b><br>
                         <small style="color:var(--muted)">${esc(s.studentCode || '')}</small></td>
                         <td><b>${s.score.toLocaleString()}</b></td>
@@ -667,6 +748,7 @@ function render() {
     }
     else if (activeView === 'leaderboard') {
         v.innerHTML = leaderboardView();
+        startGlobalRanking();
     }
     else if (activeView === 'games') {
         v.innerHTML = gamesView();
@@ -908,9 +990,10 @@ async function claimVideoLessonReward(topicNo){
  await loadLeaderboard();
 }
 
-function studentDashboard(){let r=rank(current.score),n=nextRank(current.score),pct=r[0]==='KING'?100:Math.min(100,current.score/n.next*100);return `<div class="welcome"><div><h1>${greeting()}, ${esc(current.name.split(' ')[0])}! 👋</h1><p>Ready to make progress in Arabic today?</p></div><span class="pill">✦ LEARNING ARENA</span></div><div class="stats">${stat('TOTAL POINTS',current.score.toLocaleString(),'✦ Your learning score')}${stat('GAMES PLAYED',current.games,'↗ Keep practising')}${stat('CURRENT LEVEL',r[0],r[2]+' Achievement rank')}${stat('CLASS POSITION','#'+(students().findIndex(s=>s.id===current.id)+1),'🏆 Live ranking')}</div><div class="grid-two"><div><div class="panel level-card"><span class="rank">${r[2]} ${r[0]} LEVEL</span><h2>${r[0]==='KING'?'You rule the arena!':'Keep climbing!'}</h2><p>${n.label}. Every correct answer earns you points.</p><div class="progress"><span style="width:${pct}%"></span></div><div class="level-meta"><span>${current.score} points</span><span>${n.next} points</span></div></div><div class="panel"><div class="panel-head"><h3>🎮 Choose a game</h3><small>Earn up to 50 points per round</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>🏆 Top learners</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">View all</button></div>${leaderboard(5)}</div><div class="panel"><div class="panel-head"><h3>🔗 Learning tools</h3></div>${links()}</div></div></div>`;}
-function teacherDashboard(){let ss=students(),avg=Math.round(ss.reduce((a,s)=>a+s.score,0)/(ss.length||1)),king=ss.filter(s=>rank(s.score)[0]==='KING').length;return `<div class="welcome"><div><h1>Teacher Dashboard 👋</h1><p>Monitor progress, manage learners and launch Arabic challenges.</p></div><span class="pill">ADMIN CONTROL CENTRE</span></div><div class="stats">${stat('REGISTERED STUDENTS',ss.length,'● Supabase student profiles')}${stat('AVERAGE SCORE',avg.toLocaleString(),'↗ Across all learners')}${stat('GAMES COMPLETED',ss.reduce((a,s)=>a+s.games,0),'✦ Total plays')}${stat('KING ACHIEVERS',king,'♛ Highest level')}</div><div class="grid-two"><div><div class="panel"><div class="panel-head"><h3>🏆 Live scoreboard</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">Full scoreboard</button></div>${leaderboard(7)}</div><div class="panel"><div class="panel-head"><h3>🎮 Learning games</h3><small>Built-in activities</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>⚡ Quick actions</h3></div><button class="btn btn-primary" style="width:100%;margin-bottom:9px" onclick="go('students')">♙ View / refresh students</button><button class="btn btn-light" style="width:100%;margin-bottom:9px" onclick="exportCSV()">↓ Export scoreboard CSV</button><button class="btn btn-light" style="width:100%" onclick="go('integrations')">↗ External integrations</button></div><div class="panel"><h3 style="margin-bottom:14px">🎖 Achievement levels</h3>${[['BRONZE','0–249','level-bronze'],['SILVER','250–599','level-silver'],['GOLD','600–999','level-gold'],['PLATINUM','1,000–1,499','level-platinum'],['KING','1,500+','level-king']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span class="level-tag ${x[2]}">${x[0]}</span><small style="color:var(--muted)">${x[1]} points</small></div>`).join('')}</div></div></div>`;}
-function leaderboardView(){return `<div class="welcome"><div><h1>🏆 Student Scoreboard</h1><p>Live ranking based on points earned in LughatiX games.</p></div><button class="btn btn-primary" onclick="exportCSV()">↓ Export CSV</button></div><div class="panel"><div class="panel-head"><h3>Top 150 learners</h3><small>${students().length} registered students</small></div>${leaderboard(150)}</div>`;}
+function studentDashboard(){let r=rank(current.score),n=nextRank(current.score),pct=r[0]==='KING'?100:Math.min(100,current.score/n.next*100);return `<div class="welcome"><div><h1>${greeting()}, ${esc(current.name.split(' ')[0])}! 👋</h1><p>Ready to make progress in Arabic today?</p></div><span class="pill">✦ LEARNING ARENA</span></div><div class="stats">${stat('TOTAL POINTS',current.score.toLocaleString(),'✦ Your learning score')}${stat('GAMES PLAYED',current.games,'↗ Keep practising')}${stat('CURRENT LEVEL',r[0],r[2]+' Achievement rank')}${stat('GLOBAL POSITION',globalSummary?.ownRank?'#'+globalSummary.ownRank.toLocaleString():'—','🏆 Global ranking')}</div><div class="grid-two"><div><div class="panel level-card"><span class="rank">${r[2]} ${r[0]} LEVEL</span><h2>${r[0]==='KING'?'You rule the arena!':'Keep climbing!'}</h2><p>${n.label}. Every correct answer earns you points.</p><div class="progress"><span style="width:${pct}%"></span></div><div class="level-meta"><span>${current.score} points</span><span>${n.next} points</span></div></div><div class="panel"><div class="panel-head"><h3>🎮 Choose a game</h3><small>Earn up to 50 points per round</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>🏆 Top learners</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">View all</button></div>${leaderboard(5)}</div><div class="panel"><div class="panel-head"><h3>🔗 Learning tools</h3></div>${links()}</div></div></div>`;}
+function teacherDashboard(){let ss=students(),avg=Math.round(ss.reduce((a,s)=>a+s.score,0)/(ss.length||1)),king=ss.filter(s=>rank(s.score)[0]==='KING').length;return `<div class="welcome"><div><h1>Teacher Dashboard 👋</h1><p>Monitor progress, manage learners and launch Arabic challenges.</p></div><span class="pill">ADMIN CONTROL CENTRE</span></div><div class="stats">${stat('REGISTERED STUDENTS',globalSummary?globalSummary.total.toLocaleString():'—','● Global student count')}${stat('AVERAGE SCORE',avg.toLocaleString(),'↗ Loaded roster')}${stat('GAMES COMPLETED',ss.reduce((a,s)=>a+s.games,0),'✦ Loaded roster')}${stat('KING ACHIEVERS',king,'♛ Loaded roster')}</div><div class="grid-two"><div><div class="panel"><div class="panel-head"><h3>🏆 Live scoreboard</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">Full scoreboard</button></div>${leaderboard(7)}</div><div class="panel"><div class="panel-head"><h3>🎮 Learning games</h3><small>Built-in activities</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>⚡ Quick actions</h3></div><button class="btn btn-primary" style="width:100%;margin-bottom:9px" onclick="go('students')">♙ View / refresh students</button><button class="btn btn-light" style="width:100%;margin-bottom:9px" onclick="exportCSV()">↓ Export scoreboard CSV</button><button class="btn btn-light" style="width:100%" onclick="go('integrations')">↗ External integrations</button></div><div class="panel"><h3 style="margin-bottom:14px">🎖 Achievement levels</h3>${[['BRONZE','0–249','level-bronze'],['SILVER','250–599','level-silver'],['GOLD','600–999','level-gold'],['PLATINUM','1,000–1,499','level-platinum'],['KING','1,500+','level-king']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span class="level-tag ${x[2]}">${x[0]}</span><small style="color:var(--muted)">${x[1]} points</small></div>`).join('')}</div></div></div>`;}
+function leaderboardView(){return `<div class="welcome"><div><h1>🏆 LughatiX Global Ranking</h1><p lang="ar" dir="rtl" style="text-align:left">لَوْحَةُ الْمُتَصَدِّرِينَ</p></div><div class="global-actions"><button class="btn btn-light" onclick="refreshGlobalRanking()">↻ Refresh</button><button class="btn btn-primary" onclick="exportCSV()">↓ Export page CSV</button></div></div><div class="global-summary"><div class="global-metric"><small>Registered students</small><strong id="globalStudentTotal">${globalSummary?globalSummary.total.toLocaleString():'—'}</strong></div>${current.role==='student'?'<div class="global-metric"><small>Your global position</small><strong id="globalOwnPosition">—</strong><button id="globalJumpOwn" class="btn btn-light btn-small" onclick="jumpToOwnGlobalRank()" disabled>Find my rank →</button></div>':''}</div><div class="panel global-panel"><div class="panel-head"><div><h3>Global leaderboard</h3><small>100 students per page · Rankings based on total points</small></div></div><label class="field global-search"><span>Search student name or code</span><input id="globalRankSearch" type="search" maxlength="100" value="${esc(globalRankState.search)}" placeholder="Search name or student code..." oninput="globalRankingSearch(this.value)"></label><p id="globalRankStatus" class="sub" role="status">Loading ranking…</p><div id="globalRankResults"><p class="sub">Loading rankings…</p></div></div>`;}
+
 async function refreshStudentDirectory(){const result=await loadStudents();if(result.error){toast('Unable to refresh student records. Apply the teacher_list_students SQL migration and check teacher permissions.');return;}render();toast('Student directory refreshed.');}
 function studentsView(){
     const rows=students();
@@ -934,7 +1017,7 @@ async function editStudentProfile(studentId){
     const code=window.prompt('Student code:',student.studentCode||''); if(code===null)return;
     const {error}=await supabaseClient.rpc('teacher_update_student_profile',{p_student_id:studentId,p_full_name:cleanName,p_student_code:code.trim()||null});
     if(error){console.error(error);toast('Unable to update student. Apply the Fasa 4 SQL migration and check permissions.');return;}
-    await loadStudents(); render(); toast('Student profile updated.');
+    await loadStudents(); await loadLeaderboard(); render(); toast('Student profile updated.');
 }
 async function toggleStudentActive(studentId){
     if(current?.role!=='teacher'){toast('Teacher permission required.');return;}
@@ -943,7 +1026,7 @@ async function toggleStudentActive(studentId){
     if(!window.confirm(`${next?'Activate':'Deactivate'} ${student.name}'s account access?`))return;
     const {error}=await supabaseClient.rpc('teacher_set_student_active',{p_student_id:studentId,p_is_active:next});
     if(error){console.error(error);toast('Unable to change account status. Apply the Fasa 4 SQL migration.');return;}
-    await loadStudents(); render(); toast(`Student account ${next?'activated':'deactivated'}.`);
+    await loadStudents(); await loadLeaderboard(); render(); toast(`Student account ${next?'activated':'deactivated'}.`);
 }
 async function showStudentPerformance(studentId){
     if(current?.role!=='teacher'){toast('Teacher permission required.');return;}
@@ -1637,6 +1720,7 @@ async function finishGame() {
     // Refresh only the data source permitted for the signed-in role.
     if (current.role === 'teacher') {
         await loadStudents('teacher');
+        await loadLeaderboard();
     } else {
         await loadLeaderboard();
     }
@@ -1662,7 +1746,7 @@ async function finishGame() {
 
     toast('Your score has been saved to Supabase!');
 }
-function exportCSV(){let rows=[['Student Code','Name','Points','Games Played','Level'],...students().map(s=>[s.studentCode||'',s.name,s.score,s.games,rank(s.score)[0]])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LughatiX_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
+function exportCSV(){const page=activeView==='leaderboard';if(page&&(!globalRankState.result||globalRankState.busy)){toast('Please wait for the ranking page to load.');return;}if(!page&&current?.role==='student'){go('leaderboard');toast('Select the ranking page and export its CSV.');return;}const list=page?globalRankState.result.rows:students();let rows=[['Global Rank','Student Code','Name','Points','Games Played','Level'],...list.map(s=>[s.globalRank||'',s.studentCode||'',s.name,s.score,s.games,rank(s.score)[0]])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@\-]/,m=>"'"+m).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=page?'LughatiX_Ranking_Page_'+globalRankState.page+'.csv':'LughatiX_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(msg){let t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 
@@ -1704,6 +1788,7 @@ async function restoreSupabaseSession() {
 
     if (user.role === 'teacher') {
         await loadStudents(user.role);
+        await loadLeaderboard();
     } else {
         const loaded = await loadLeaderboard();
 
