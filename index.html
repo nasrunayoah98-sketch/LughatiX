@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduArabic Game & Scoreboard</title>
+<title>LughatiX | Arabic Learning & Scoreboard</title>
+<link rel="icon" type="image/png" href="lughatix-icon.png">
+<meta name="theme-color" content="#070f20">
 <style>
 /* EDUARABIC BILINGUAL SIDEBAR */
 
@@ -262,46 +264,154 @@ border:1px solid var(--line);border-radius:calc(22px * var(--site-radius-scale))
 .welcome-song-controls input{width:84px;accent-color:#f3c64e}
 .welcome-song progress{width:100%;height:6px;accent-color:#f3c64e}
 @media(max-width:580px){.welcome-song-controls{width:100%}.welcome-song-controls input{flex:1;min-width:70px}}
+
+/* LughatiX cinematic visual identity */
+:root{
+  color-scheme:dark;
+  --site-primary:#10243b;--site-on-primary:#edfaff;--site-secondary:#45d9f6;--site-on-secondary:#051524;
+  --site-background:#070f20;--site-on-background:#edf7ff;
+  --surface:#102238;--surface-soft:#142b43;--ink:#edf7ff;--muted:#a4b9cb;--line:#2d4a61;
+  --green:#6ee7b0;--red:#ff9aa5;
+}
+body{background:#070f20}
+#app{isolation:isolate;background:radial-gradient(ellipse at 55% 2%,#133a53 0%,transparent 44%),radial-gradient(ellipse at 100% 58%,#0a263c 0%,transparent 45%),#070f20}
+#app::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.42;background-image:radial-gradient(circle at 13% 27%,#d7f3ff 0 1px,transparent 1.7px),radial-gradient(circle at 71% 66%,#73bddc 0 1px,transparent 1.8px),radial-gradient(circle at 46% 89%,#91c8de 0 .6px,transparent 1.4px);background-size:137px 163px,191px 151px,113px 127px;animation:starDrift 28s linear infinite}
+@keyframes starDrift{to{background-position:0 -163px,0 -151px,0 -127px}}
+.decor{opacity:.12;box-shadow:0 0 30px #13c6e220;right:-120px;top:130px}
+.topbar{height:78px;background:#091725ed;border-bottom:1px solid #254059;box-shadow:0 8px 28px #0004}
+.brand{gap:12px;min-width:0}.brand-name{font-size:25px;font-weight:800;letter-spacing:-1px}
+.brand-name span{color:#49e1ff;text-shadow:0 0 14px #41d9f980}
+.brand small{font-size:9px;color:#b9d5e5;letter-spacing:1.2px;opacity:1}
+.logo{width:46px;height:46px;object-fit:cover;background:none;border-radius:12px;box-shadow:0 0 18px #21c8f22c}
+.top-actions span{color:#a9c5d7}
+.login-wrap{position:relative;z-index:1;max-width:1140px;min-height:calc(100vh - 78px);padding:27px 30px 38px;gap:52px}
+.hero{text-align:center;min-width:0}
+.hero-emblem{display:block;width:min(100%,430px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:24px;margin:0 auto;box-shadow:0 14px 50px #02091288,0 0 0 1px #3bb6df32;animation:logoReveal .65s ease-out both}
+@keyframes logoReveal{from{opacity:.15;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.hero h1{font-size:clamp(25px,3vw,39px);letter-spacing:-1.2px;line-height:1.12;margin:20px 0 8px}
+.hero h1 span{color:#53dfff;text-shadow:0 0 18px #11bfd044}
+.hero p{font-size:14px;line-height:1.6;margin:0 auto;max-width:500px}
+.hero-stats{justify-content:center;gap:24px;margin-top:20px;flex-wrap:wrap}.hero-stats strong{color:#e5f8ff;font-size:21px}.hero-stats small{font-size:11px}
+.login-card,.panel,.stat-card,.game-card{background:linear-gradient(145deg,#152c43ed,#0c1d31f7);color:var(--ink);border:1px solid #2b516b;box-shadow:0 12px 24px #01071065,inset 0 1px 0 #b4e3ff10}
+.login-card{padding:34px;backdrop-filter:blur(14px);border-color:#42728a70;box-shadow:0 18px 45px #0006,0 0 37px #2ca9d015}
+.login-card h2{font-size:30px;letter-spacing:-.6px}
+.field span{color:#c0d4e4}
+.field input,.field select,.notes-admin-grid textarea{background:#091a2c;color:#eaf8ff;border:1px solid #35526c;border-radius:10px;min-height:42px}
+.field input::placeholder{color:#8099ad}
+.field input:focus,.field select:focus,.notes-admin-grid textarea:focus{border-color:#33d6f2;box-shadow:0 0 0 3px #2ccdeb25}
+.btn{font-weight:750}.btn-primary,.btn-gold{background:linear-gradient(110deg,#92efff,#37c9ee);color:#071a2a;border:1px solid #b6f8ff55;box-shadow:0 3px 14px #22bce02b}
+.btn-light{background:#162d45;color:#e5f4fe;border-color:#35546c}
+.btn-outline{color:#d1efff}
+.btn:hover{filter:brightness(1.12)}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #65e7ff;outline-offset:3px}
+.pill{background:#15374d;color:#c1f4ff;border:1px solid #39768a}
+.login-card .sub button,.demo button{color:#61e1ff!important}
+.demo{background:#0b1c2e;border:1px solid #28445c;color:#abc2d4}
+main{max-width:1400px}
+.app-layout{grid-template-columns:248px minmax(0,1fr);gap:24px}
+.sidebar{background:linear-gradient(155deg,#112a40,#0a192c);border:1px solid #31526a;box-shadow:0 10px 25px #0006}
+.side-user{border-color:#2b465a}.side-user small{color:#a9bfd0;opacity:1}
+.avatar{background:linear-gradient(155deg,#9fedff,#2bbddd);color:#082333;box-shadow:0 0 18px #3bd9ff40}
+.student-nav-item{min-height:66px;gap:10px;border:1px solid transparent!important}
+.student-nav-item.active{background:linear-gradient(110deg,#17445d,#123048)!important;border:1px solid #42a8c1!important;border-left:3px solid #51e5ff!important;box-shadow:0 0 15px #1db9df17}
+.student-nav-item:hover{background:#1b3a53!important;transform:translateY(-1px)}
+.student-nav-en{font-weight:650;color:#bed3e2!important;font-size:12px}.student-nav-ar{font-size:16px}
+.nav{gap:3px}
+.welcome{align-items:center;gap:14px;margin:5px 0 22px}
+.welcome h1{color:#edf7ff;line-height:1.2}
+.welcome p{font-size:14px}
+.stat-card{padding:18px;position:relative;overflow:hidden;min-width:0}
+.stat-card::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#49d9f4,transparent);opacity:.65}
+.stat-card strong{color:#e1f7ff;font-size:clamp(22px,2.8vw,32px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat-card em{color:#8dded8}
+.panel h3,.game-card h3{color:#e0f3ff}
+.level-card{background:radial-gradient(circle at 95% 4%,#205879 0%,transparent 60%),linear-gradient(130deg,#122d47,#0a2139);border:1px solid #34778e}
+.level-card .rank{background:linear-gradient(100deg,#b5e5f4,#6edbf0);color:#072135}
+.progress{background:#1c4058}.progress span{background:linear-gradient(90deg,#1f8eca,#66edfe);box-shadow:0 0 12px #40e1fb}
+.level-tag{border:1px solid #ffffff20}.level-bronze{background:linear-gradient(110deg,#754327,#bc825a);color:white}.level-silver{background:linear-gradient(120deg,#b8d1df,#e3edf4);color:#26384a}.level-gold{background:linear-gradient(120deg,#e8bd64,#ffdf9c);color:#4c3409}.level-platinum{background:linear-gradient(120deg,#254e6d,#8ad9e8);color:#071f34}.level-king{background:linear-gradient(120deg,#724e9f,#bd8be9);color:#fff}
+.game-card{background:linear-gradient(155deg,#16334c,#102237);border-color:#355c78}
+.game-card:hover{border-color:#4ee3fa;box-shadow:0 12px 25px #0006,0 0 19px #24cde02b}
+.game-icon,.welcome-song-art{background:linear-gradient(150deg,#23546c,#142d43);color:#def8ff;border:1px solid #4aa5be;box-shadow:inset 0 1px 0 #bdecff36,0 0 12px #29c5e01b}
+.quick-links a{background:#122b42}.quick-links a:hover{border-color:#3adbf2}
+table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
+.rank-no{background:#17374f;color:#e8f6ff}
+.notice{background:#243747;color:#e7d7a0;border:1px solid #746641}
+.toast{background:#163449;color:#eaf9ff;border:1px solid #3dadcb;box-shadow:0 8px 30px #0007}
+.welcome-song{background:linear-gradient(110deg,#173b52,#102638);border:1px solid #36718b;box-shadow:0 8px 22px #0004}
+.welcome-song-controls button{background:#122638;color:#dff7ff;border:1px solid #3c718b}
+.welcome-song-controls button:hover{background:#1d495c}
+.welcome-song-controls input,.welcome-song progress{accent-color:#42daf4}
+.welcome-song-info small{color:#c0d6e4}
+#gameArea{background:linear-gradient(145deg,#0c1b31,#112b43)!important;border-color:#3e9eb8!important}
+#gameArea .quiz-question{background:#16344e!important;border-color:#346b87!important}
+#gameArea .quiz-arabic{color:#eafcff!important;text-shadow:0 0 14px #77e3ff33}
+#gameArea .answers button{background:#1b3d57!important;color:#f0f9ff!important;border:1px solid #4b829d!important}
+#gameArea .answers button:not(:disabled):hover{background:#235675!important;color:#fff!important;border-color:#72eaff!important}
+#gameArea .answers button:disabled{cursor:default;opacity:.85;transform:none}
+#gameArea .answers button.is-correct{background:#123f3a!important;color:#c6ffe5!important;border:2px solid #60e1ad!important;opacity:1}
+#gameArea .answers button.is-wrong{background:#512a38!important;color:#ffdae1!important;border:2px solid #ff879a!important;opacity:1}
+/* The personal-note writing page remains white for ink and saved custom colors. */
+.notes-mode-card,.notes-topic-chip,.notes-lesson,.notes-language-tabs button,.notes-topic-row{background:#122b42;color:#e2f4ff;border-color:#365a73;box-shadow:none}
+.notes-mode-card.selected,.notes-topic-chip.active,.notes-language-tabs button.active{background:#1a4a60;color:#e4faff;border-color:#56d5ef}
+.notes-lesson-title{background:linear-gradient(125deg,#17405a,#132a43)}
+.notes-lesson-title span,.notes-lesson-title h3{color:#b0d4e9}
+.notes-lesson-title h2,.notes-teacher-content{color:#eef9ff}
+.notes-protection{background:#0f2336;color:#afc8d9}
+.personal-notebook{background:linear-gradient(160deg,#14314c,#102238);border-color:#2f536d}
+.personal-notebook-head h3{color:#e3f7ff}.notes-award{background:#17483f;color:#b9fbe0}
+.notes-toolbar{background:#183a52;border-color:#35576e;color-scheme:light}
+.notes-toolbar button,.notes-toolbar select,.notes-color{background:#ecf5fb;color:#18334b;border-color:#a6c1d5}
+.notes-paper{color-scheme:light;background:repeating-linear-gradient(#fff 0,#fff 31px,#dfeaf1 32px);color:#1e293b;border-color:#35576e}
+.notes-earned{color:#84ecc0}.notes-publish-toggle{background:#16334c}
+.cinematic-splash{position:fixed;z-index:99;inset:0;display:grid;place-items:center;background:#070f20;pointer-events:none;animation:splashLeave 1.55s both}
+.cinematic-splash img{width:min(78vw,410px);height:auto;border-radius:22px;box-shadow:0 0 62px #0d9fc638;animation:logoReveal .7s ease-out both}
+@keyframes splashLeave{0%,58%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(max-width:1100px){.app-layout{grid-template-columns:220px minmax(0,1fr)}.grid-two{grid-template-columns:1fr}.hero-emblem{width:min(100%,370px)}}
+@media(max-width:900px){.app-layout{grid-template-columns:1fr}.login-wrap{grid-template-columns:1fr;gap:24px;max-width:550px;padding:24px 20px}.hero-emblem{width:min(100%,320px)}.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.student-nav-item{min-width:0}}
+@media(max-width:580px){.topbar{height:65px}.brand-name{font-size:22px}.brand small{font-size:8px}.login-wrap{padding:18px 15px 32px;gap:18px}.hero-emblem{width:min(100%,245px);border-radius:16px}.hero h1{font-size:26px;margin:14px 0 6px}.hero p{font-size:13px}.hero-stats{gap:15px;margin-top:14px}.hero-stats strong{font-size:18px}.login-card{padding:22px}.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.student-nav-ar{font-size:13px;overflow-wrap:anywhere}.student-nav-en{font-size:11px}.student-nav-icon{font-size:19px;min-width:22px}.student-nav-item{padding:8px!important}.sidebar{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-card{padding:12px}.grid-two,.games,.admin-grid{grid-template-columns:1fr}.answers{grid-template-columns:1fr}.welcome{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){#app::before,.hero-emblem,.cinematic-splash img{animation:none}.cinematic-splash{display:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
 </style>
 </head>
 <body>
+<div class="cinematic-splash" aria-hidden="true"><img src="lughatix-cinematic.png" alt="" width="1254" height="1254"></div>
 <div id="app">
   <div class="decor"></div><div class="decor two"></div>
   <header class="topbar">
-    <div class="brand"><div class="logo">ع</div><div>EduArabic <small>GAME & SCOREBOARD</small></div></div>
-    <div class="top-actions"><span>Learn Arabic. Play. Level Up.</span><button id="topLogin" class="btn btn-gold btn-small" onclick="logout()" style="display:none">Log out ↗</button></div>
+    <div class="brand"><img class="logo" src="lughatix-icon.png" alt="" width="46" height="46"><div><span class="brand-name">Lughati<span>X</span></span><small lang="ar">لُغَتِي · ARABIC LEARNING</small></div></div>
+    <div class="top-actions"><span>Learn · Play · Master</span><button id="topLogin" class="btn btn-gold btn-small" onclick="logout()" style="display:none">Log out ↗</button></div>
   </header>
   <section id="loginScreen" class="login-wrap">
     <div class="hero">
-      <div class="pill">✦ ARABIC LEARNING, REIMAGINED</div>
-      <h1>Play your way<br>to <span>Arabic mastery.</span></h1>
+      <img class="hero-emblem" src="lughatix-cinematic.png" alt="LughatiX · لُغَتِي" width="1254" height="1254" fetchpriority="high">
+      <h1>Play your way to <span>Arabic mastery.</span></h1>
       <p>A friendly learning arena where every Arabic word learned earns points, every challenge builds confidence, and every learner can climb the leaderboard.</p>
       <div class="hero-stats"><div><strong>150</strong><small>Student places</small></div><div><strong>1,200</strong><small>Arabic questions</small></div><div><strong>05</strong><small>Achievement ranks</small></div></div>
     </div>
     <div class="login-card">
-      <div class="pill">WELCOME BACK</div><h2 style="margin-top:15px">Sign in to continue</h2><div class="sub">Access your classroom learning arena.</div>
+      <h2>Welcome back</h2><div class="sub">Sign in to your LughatiX account.</div>
       <form id="loginForm">
         <label class="field"><span>Email address</span><input id="email" type="email" placeholder="name@school.edu" required></label>
         <label class="field"><span>Password</span><input id="password" type="password" placeholder="Enter your password" required></label>
         <button class="btn btn-primary" type="submit">Sign in →</button>
       </form>
       <div class="error" id="loginError"></div>
-      <div class="demo"><b>SUPABASE ACCOUNT ACCESS</b><br>Sign in using an account registered in the EduArabic Supabase project. New students can register below. Teacher accounts must be created and assigned the <b>teacher</b> role by the project administrator. Never share passwords.</div>
-      <div class="sub" style="margin-top:15px;text-align:center">New student? <button onclick="showRegister()" style="border:0;background:none;color:#bd8a17;font-weight:850">Create an account</button></div>
+      <div class="demo">Use your registered student or teacher account. Teacher accounts are created by the administrator. Never share passwords.</div>
+      <div class="sub" style="margin-top:15px;text-align:center">New student? <button onclick="showRegister()" style="border:0;background:none;color:#61e1ff;font-weight:850">Create an account</button></div>
     </div>
   </section>
   <section id="registerScreen" class="login-wrap hide" style="min-height:calc(100vh - 72px)">
-    <div class="hero"><div class="pill">JOIN THE ARENA</div><h1>Your Arabic<br><span>journey starts here.</span></h1><p>Create a student account and start collecting points through fun Arabic challenges.</p></div>
-    <div class="login-card"><h2>Create student account</h2><div class="sub">Student self-registration · Supabase registration</div>
-      <form id="registerForm"><label class="field"><span>Full name</span><input id="regName" required placeholder="Your full name"></label><label class="field"><span>Email address</span><input id="regEmail" type="email" required placeholder="student@email.com"></label><label class="field"><span>Password (min. 6 characters)</span><input id="regPassword" type="password" minlength="6" required></label><button class="btn btn-primary">Create account →</button></form><div class="error" id="regError"></div><div class="sub" style="margin-top:14px">Already registered? <button onclick="showLogin()" style="border:0;background:none;color:#bd8a17;font-weight:850">Sign in</button></div></div>
+    <div class="hero"><img class="hero-emblem" src="lughatix-cinematic.png" alt="LughatiX · لُغَتِي" width="1254" height="1254"><h1>Your Arabic <span>journey starts here.</span></h1><p>Create a student account and start collecting points through fun Arabic challenges.</p></div>
+    <div class="login-card"><h2>Create student account</h2><div class="sub">Join LughatiX as a student.</div>
+      <form id="registerForm"><label class="field"><span>Full name</span><input id="regName" required placeholder="Your full name"></label><label class="field"><span>Email address</span><input id="regEmail" type="email" required placeholder="student@email.com"></label><label class="field"><span>Password (min. 6 characters)</span><input id="regPassword" type="password" minlength="6" required></label><button class="btn btn-primary">Create account →</button></form><div class="error" id="regError"></div><div class="sub" style="margin-top:14px">Already registered? <button onclick="showLogin()" style="border:0;background:none;color:#61e1ff;font-weight:850">Sign in</button></div></div>
   </section>
   <main id="appScreen" class="hide">
     <div class="app-layout">
       <aside class="sidebar"><div class="side-user"><div class="avatar" id="avatar">ع</div><strong id="sideName">Student</strong><small id="sideRole">STUDENT ACCOUNT</small></div><nav class="nav" id="nav"></nav></aside>
       <div class="content">
-        <section id="welcomeSongPanel" class="welcome-song hide" aria-label="EduArabic welcome music">
+        <section id="welcomeSongPanel" class="welcome-song hide" aria-label="LughatiX welcome music">
           <div class="welcome-song-art" aria-hidden="true">♫</div>
-          <div class="welcome-song-info"><strong>EduArabic · هَيَّا نَطِير!</strong><small id="welcomeSongStatus" role="status">Welcome theme song</small></div>
+          <div class="welcome-song-info"><strong>Welcome song · هَيَّا نَطِير!</strong><small id="welcomeSongStatus" role="status">Welcome theme song</small></div>
           <div class="welcome-song-controls">
             <button id="welcomeSongPlay" type="button" onclick="toggleWelcomeSong()">▶ Play</button>
             <button id="welcomeSongMute" type="button" onclick="muteWelcomeSong()" aria-label="Mute welcome song">🔊</button>
@@ -662,7 +772,7 @@ function renderTeacherNotesManager(target){
   <label class="field"><span>English lesson notes</span><textarea id="adminNoteEn" rows="7" placeholder="Write the English explanation">${notesSafeText(t.note_en)}</textarea></label>
   <label class="field"><span>Malay lesson notes</span><textarea id="adminNoteMs" rows="7" placeholder="Tulis penerangan dalam Bahasa Melayu">${notesSafeText(t.note_ms)}</textarea></label>
  </div>
- <h3>🎬 Video lesson links</h3><p class="sub">Leave blank until the relevant video is ready. YouTube links and direct MP4/WebM links play inside EduArabic and award points when playback ends.</p>
+ <h3>🎬 Video lesson links</h3><p class="sub">Leave blank until the relevant video is ready. YouTube links and direct MP4/WebM links play inside LughatiX and award points when playback ends.</p>
  <label class="field"><span>Arabic video URL</span><input id="adminVideoAr" type="url" value="${notesSafeText(t.video_ar_url)}" placeholder="https://..."></label>
  <label class="field"><span>English video URL</span><input id="adminVideoEn" type="url" value="${notesSafeText(t.video_en_url)}" placeholder="https://..."></label>
  <label class="field"><span>Malay video URL</span><input id="adminVideoMs" type="url" value="${notesSafeText(t.video_ms_url)}" placeholder="https://..."></label>
@@ -800,7 +910,7 @@ async function claimVideoLessonReward(topicNo){
 
 function studentDashboard(){let r=rank(current.score),n=nextRank(current.score),pct=r[0]==='KING'?100:Math.min(100,current.score/n.next*100);return `<div class="welcome"><div><h1>${greeting()}, ${esc(current.name.split(' ')[0])}! 👋</h1><p>Ready to make progress in Arabic today?</p></div><span class="pill">✦ LEARNING ARENA</span></div><div class="stats">${stat('TOTAL POINTS',current.score.toLocaleString(),'✦ Your learning score')}${stat('GAMES PLAYED',current.games,'↗ Keep practising')}${stat('CURRENT LEVEL',r[0],r[2]+' Achievement rank')}${stat('CLASS POSITION','#'+(students().findIndex(s=>s.id===current.id)+1),'🏆 Live ranking')}</div><div class="grid-two"><div><div class="panel level-card"><span class="rank">${r[2]} ${r[0]} LEVEL</span><h2>${r[0]==='KING'?'You rule the arena!':'Keep climbing!'}</h2><p>${n.label}. Every correct answer earns you points.</p><div class="progress"><span style="width:${pct}%"></span></div><div class="level-meta"><span>${current.score} points</span><span>${n.next} points</span></div></div><div class="panel"><div class="panel-head"><h3>🎮 Choose a game</h3><small>Earn up to 50 points per round</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>🏆 Top learners</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">View all</button></div>${leaderboard(5)}</div><div class="panel"><div class="panel-head"><h3>🔗 Learning tools</h3></div>${links()}</div></div></div>`;}
 function teacherDashboard(){let ss=students(),avg=Math.round(ss.reduce((a,s)=>a+s.score,0)/(ss.length||1)),king=ss.filter(s=>rank(s.score)[0]==='KING').length;return `<div class="welcome"><div><h1>Teacher Dashboard 👋</h1><p>Monitor progress, manage learners and launch Arabic challenges.</p></div><span class="pill">ADMIN CONTROL CENTRE</span></div><div class="stats">${stat('REGISTERED STUDENTS',ss.length,'● Supabase student profiles')}${stat('AVERAGE SCORE',avg.toLocaleString(),'↗ Across all learners')}${stat('GAMES COMPLETED',ss.reduce((a,s)=>a+s.games,0),'✦ Total plays')}${stat('KING ACHIEVERS',king,'♛ Highest level')}</div><div class="grid-two"><div><div class="panel"><div class="panel-head"><h3>🏆 Live scoreboard</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">Full scoreboard</button></div>${leaderboard(7)}</div><div class="panel"><div class="panel-head"><h3>🎮 Learning games</h3><small>Built-in activities</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>⚡ Quick actions</h3></div><button class="btn btn-primary" style="width:100%;margin-bottom:9px" onclick="go('students')">♙ View / refresh students</button><button class="btn btn-light" style="width:100%;margin-bottom:9px" onclick="exportCSV()">↓ Export scoreboard CSV</button><button class="btn btn-light" style="width:100%" onclick="go('integrations')">↗ External integrations</button></div><div class="panel"><h3 style="margin-bottom:14px">🎖 Achievement levels</h3>${[['BRONZE','0–249','level-bronze'],['SILVER','250–599','level-silver'],['GOLD','600–999','level-gold'],['PLATINUM','1,000–1,499','level-platinum'],['KING','1,500+','level-king']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span class="level-tag ${x[2]}">${x[0]}</span><small style="color:var(--muted)">${x[1]} points</small></div>`).join('')}</div></div></div>`;}
-function leaderboardView(){return `<div class="welcome"><div><h1>🏆 Student Scoreboard</h1><p>Live ranking based on points earned in EduArabic games.</p></div><button class="btn btn-primary" onclick="exportCSV()">↓ Export CSV</button></div><div class="panel"><div class="panel-head"><h3>Top 150 learners</h3><small>${students().length} registered students</small></div>${leaderboard(150)}</div>`;}
+function leaderboardView(){return `<div class="welcome"><div><h1>🏆 Student Scoreboard</h1><p>Live ranking based on points earned in LughatiX games.</p></div><button class="btn btn-primary" onclick="exportCSV()">↓ Export CSV</button></div><div class="panel"><div class="panel-head"><h3>Top 150 learners</h3><small>${students().length} registered students</small></div>${leaderboard(150)}</div>`;}
 async function refreshStudentDirectory(){const result=await loadStudents();if(result.error){toast('Unable to refresh student records. Apply the teacher_list_students SQL migration and check teacher permissions.');return;}render();toast('Student directory refreshed.');}
 function studentsView(){
     const rows=students();
@@ -863,7 +973,7 @@ async function exportStudentReport(studentId){
     const rows=[['Date & time','Student','Game','Points'],...(data||[]).map(r=>[new Date(r.played_at).toISOString(),student?.name||'',r.game_type,r.points])];
     const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
     const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='EduArabic_Student_Performance.csv';a.click();URL.revokeObjectURL(url);toast('Student report exported.');
+    a.href=url;a.download='LughatiX_Student_Performance.csv';a.click();URL.revokeObjectURL(url);toast('Student report exported.');
 }
 function filterStudentDirectory(){
     const q=(document.getElementById('studentSearch')?.value||'').trim().toLowerCase();
@@ -1430,10 +1540,12 @@ function answer(i) {
         button.disabled = true;
 
         if (quizState.displayAnswers[index].correct) {
+                button.classList.add('is-correct');
                 button.style.background = '#dcfce7';
                 button.style.color = '#166534';
                 button.style.border = '3px solid #22c55e';
             } else if (index === i) {
+                button.classList.add('is-wrong');
                 button.style.background = '#fee2e2';
                 button.style.color = '#991b1b';
                 button.style.border = '3px solid #ef4444';
@@ -1550,7 +1662,7 @@ async function finishGame() {
 
     toast('Your score has been saved to Supabase!');
 }
-function exportCSV(){let rows=[['Student Code','Name','Points','Games Played','Level'],...students().map(s=>[s.studentCode||'',s.name,s.score,s.games,rank(s.score)[0]])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EduArabic_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
+function exportCSV(){let rows=[['Student Code','Name','Points','Games Played','Level'],...students().map(s=>[s.studentCode||'',s.name,s.score,s.games,rank(s.score)[0]])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LughatiX_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(msg){let t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 
