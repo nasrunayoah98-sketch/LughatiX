@@ -75,3 +75,60 @@
 .lx-avatar-preview{min-height:254px;padding:7px}
 @media(max-width:400px){.side-user #avatar.lx-side-avatar{width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;flex-basis:76px!important}}
 .student-nav-icon .lx-arab-portrait.mini{display:block;width:100%;max-width:40px;aspect-ratio:1;margin:auto;border-radius:10px}
+
+/* Fully customizable studio: layered rendered assets, no fixed portrait. */
+.lx-studio-avatar{display:block;width:min(100%,320px);aspect-ratio:4/5;position:relative;isolation:isolate;flex:none;overflow:hidden;container-type:size;filter:drop-shadow(0 8px 12px #040d1970)}
+.lx-studio-sprite{display:block;position:absolute;inset:0;background-repeat:no-repeat;background-position:var(--sx) var(--sy);filter:var(--sprite-filter,none);pointer-events:none}
+.lx-sprite-male{background-image:url("lx-studio-male.webp");background-size:500% 200%}
+.lx-sprite-female{background-image:url("lx-studio-female.webp");background-size:500% 200%}
+.lx-sprite-clothes{background-image:url("lx-studio-clothes.webp");background-size:500% 200%}
+.lx-sprite-headwear{background-image:url("lx-studio-headwear.webp");background-size:500% 300%}
+.lx-sprite-hair{background-image:url("lx-studio-hair.webp");background-size:300% 100%}
+.lx-studio-avatar .lx-studio-garment{inset:auto 0 0;width:100%;height:auto;aspect-ratio:1;z-index:1;transform:translateY(11%)}
+.lx-studio-avatar .lx-studio-head,.lx-studio-avatar .lx-studio-hair,.lx-studio-avatar .lx-studio-hood{width:82%;height:auto;aspect-ratio:1;left:9%;top:0;bottom:auto;right:auto}
+.lx-studio-head{z-index:3}.lx-studio-hair{z-index:4}.lx-studio-hood{z-index:5}
+.lx-studio-avatar.mini{width:min(100%,76px);filter:none}
+.side-user #avatar .lx-studio-avatar{width:100%;height:100%;aspect-ratio:auto}
+.student-nav-icon .lx-studio-avatar.mini{width:35px;height:40px;aspect-ratio:auto}
+.lx-profile-grid{grid-template-columns:minmax(210px,.75fr) minmax(0,2.2fr);align-items:start}
+.lx-avatar-preview{height:auto;min-height:275px;max-height:420px;background:radial-gradient(ellipse at 50% 32%,#205975 0,#0a1f34 70%);padding:14px}
+.lx-studio-title{font-size:1.1rem;margin-bottom:12px;color:#e7faff}
+.lx-studio-gender{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.lx-studio-gender .btn{flex:1 1 120px}
+.lx-studio-gender .selected,.lx-studio-choice.selected,.lx-studio-swatch.selected,.lx-studio-hair-item .selected{border-color:#72ecff!important;background-color:#16465a!important;box-shadow:0 0 11px #65d6ef44!important;color:white}
+.lx-studio-section{border:1px solid #365571;border-radius:12px;background:#10263b;padding:11px;margin:10px 0}
+.lx-studio-section h4{font-size:14px;color:#eefaff;margin:0 0 9px}
+.lx-studio-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.lx-studio-choice{display:flex;flex-direction:column;align-items:center;min-width:0;padding:5px 3px 7px;border:1px solid #3b607e;border-radius:9px;color:#d5edfa;background:linear-gradient(145deg,#203d56,#12253a);cursor:pointer;text-align:center;transition:box-shadow .15s,border-color .15s}
+.lx-studio-choice:hover{border-color:#8be5fc;box-shadow:0 0 8px #7edfff44}
+.lx-studio-choice small{font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+.lx-studio-thumb{width:100%;aspect-ratio:1;position:relative;display:block;overflow:hidden}
+.lx-studio-thumb.garment{aspect-ratio:1}
+.lx-studio-thumb.headwear .lx-studio-sprite:last-child{z-index:2}
+.lx-studio-swatches{display:flex;flex-wrap:wrap;gap:7px}
+.lx-studio-swatch{background:none;border:1px solid transparent;min-width:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:8px;color:#e4f0ff;padding:4px;cursor:pointer}
+.lx-studio-swatch i{display:block;width:33px;height:29px;background:var(--swatch);border:1px solid #ffffff55;border-radius:8px;box-shadow:inset 0 2px 7px #fff6,inset 0 -3px 6px #0004}
+.lx-studio-swatch small{font-size:9px;max-width:58px;line-height:1.2;text-align:center}
+.lx-studio-facial{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.lx-studio-hair-item{min-width:0;padding:8px;border-radius:8px;border:1px solid #31516b;background:#0b2032}
+.lx-studio-hair-item>.btn{width:100%}
+.lx-studio-hair-label{font-size:11px;margin:8px 0 4px;color:#c2e2f5}
+.lx-studio-hair-item .lx-studio-swatches{gap:3px}
+.lx-studio-hair-item .lx-studio-swatch{min-width:30px;padding:3px}
+.lx-studio-hair-item .lx-studio-swatch i{width:22px;height:22px;border-radius:50%}
+@media(max-width:760px){.lx-profile-grid{grid-template-columns:1fr}.lx-avatar-preview{max-height:360px}.lx-studio-avatar{width:min(100%,255px)}.lx-studio-choices{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:440px){.lx-studio-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.lx-studio-choice small{font-size:11px}}
+/* Portrait alignment for each generated headwear shape. */
+.lx-studio-avatar .lx-studio-garment{inset:52% auto auto 0;width:100%;height:auto;aspect-ratio:4/5;transform:none;z-index:2}
+.lx-studio-neck{position:absolute;display:block;width:16%;height:20%;top:42%;left:43%;border-radius:30% 30% 12% 12%;background:linear-gradient(100deg,#0003,transparent 37%,#0004),var(--skin-tone);z-index:1}
+.lx-studio-head-stack{position:absolute;display:block;isolation:isolate;width:100%;aspect-ratio:1;left:0;top:0;overflow:hidden;pointer-events:none}
+.lx-studio-avatar .lx-studio-head-stack{width:82%;left:9%;top:0;z-index:3}
+.lx-studio-face-fit{position:absolute;display:block;left:var(--fit-x);top:var(--fit-y);width:var(--fit-size);aspect-ratio:1;z-index:2}
+.lx-studio-avatar .lx-studio-head-stack .lx-studio-head,.lx-studio-avatar .lx-studio-head-stack .lx-studio-hair,.lx-studio-avatar .lx-studio-head-stack .lx-studio-hood{inset:0;width:100%;height:100%;aspect-ratio:1}
+.lx-studio-head-stack .lx-studio-hair{z-index:3}
+.lx-studio-head-stack .lx-hair-moustache{transform:translateY(8%) scale(.65);transform-origin:center}
+.lx-studio-head-stack .lx-hair-beard{transform:scale(.95);transform-origin:50% 91%}
+.lx-studio-head-stack .lx-hair-sideburns{transform:scale(.9);transform-origin:50% 40%}
+.lx-studio-head-stack .lx-studio-hood{z-index:4}
+.lx-studio-thumb.garment{aspect-ratio:4/5}
+@media(min-width:1000px){.lx-profile-grid .lx-avatar-panel{position:sticky;top:12px}}
