@@ -445,6 +445,161 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
 
 </style>
 <link rel="stylesheet" href="mufradat.css">
+
+<!-- Noto Naskh Arabic fallback font license:
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+Copyright 2010, 2012-2020 Google Inc.; 2015-2020 Google LLC.
+PREAMBLE
+ .
+ The goals of the Open Font License (OFL) are to stimulate
+ worldwide development of collaborative font projects,
+ to support the font creation efforts
+ of academic and linguistic communities,
+ and to provide a free and open framework
+ in which fonts may be shared and improved
+ in partnership with others.
+ .
+ The OFL allows the licensed fonts to be used, studied,
+ modified and redistributed freely
+ as long as they are not sold by themselves.
+ The fonts, including any derivative works,
+ can be bundled, embedded,
+ redistributed and/or sold with any software
+ provided that any reserved names are not used
+ by derivative works.
+ The fonts and derivatives, however,
+ cannot be released under any other type of license.
+ The requirement for fonts to remain under this license
+ does not apply to any document
+ created using the fonts or their derivatives.
+ .
+ DEFINITIONS
+ .
+ "Font Software" refers to the set of files
+ released by the Copyright Holder(s) under this license
+ and clearly marked as such.
+ This may include source files, build scripts and documentation.
+ .
+ "Reserved Font Name" refers to any names specified as such
+ after the copyright statement(s).
+ .
+ "Original Version" refers to the collection
+ of Font Software components
+ as distributed by the Copyright Holder(s).
+ .
+ "Modified Version" refers to any derivative
+ made by adding to, deleting, or substituting --
+ in part or in whole --
+ any of the components of the Original Version,
+ by changing formats
+ or by porting the Font Software to a new environment.
+ .
+ "Author" refers to any designer, engineer, programmer,
+ technical writer or other person
+ who contributed to the Font Software.
+ .
+ PERMISSION & CONDITIONS
+ .
+ Permission is hereby granted, free of charge,
+ to any person obtaining a copy of the Font Software,
+ to use, study, copy, merge, embed, modify, redistribute,
+ and sell modified and unmodified copies of the Font Software,
+ subject to the following conditions:
+ .
+ 1) Neither the Font Software nor any of its individual components,
+ in Original or Modified Versions,
+ may be sold by itself.
+ .
+ 2) Original or Modified Versions of the Font Software
+ may be bundled, redistributed and/or sold with any software,
+ provided that each copy contains the above copyright notice
+ and this license.
+ These can be included either as stand-alone text files,
+ human-readable headers or in the appropriate
+ machine-readable metadata fields within text or binary files
+ as long as those fields can be easily viewed by the user.
+ .
+ 3) No Modified Version of the Font Software may use
+ the Reserved Font Name(s)
+ unless explicit written permission is granted
+ by the corresponding Copyright Holder.
+ This restriction only applies to the primary font name
+ as presented to the users.
+ .
+ 4) The name(s) of the Copyright Holder(s)
+ or the Author(s) of the Font Software
+ shall not be used to promote,
+ endorse or advertise any Modified Version,
+ except to acknowledge the contribution(s)
+ of the Copyright Holder(s) and the Author(s)
+ or with their explicit written permission.
+ .
+ 5) The Font Software,
+ modified or unmodified, in part or in whole,
+ must be distributed entirely under this license,
+ and must not be distributed under any other license.
+ The requirement for fonts to remain under this license
+ does not apply to any document
+ created using the Font Software.
+ .
+ TERMINATION
+ .
+ This license becomes null and void
+ if any of the above conditions are not met.
+ .
+ DISCLAIMER
+ .
+ THE FONT SOFTWARE IS PROVIDED "AS IS",
+ WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+ INCLUDING BUT NOT LIMITED TO
+ ANY WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+ OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT.
+ IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE
+ FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ INCLUDING ANY GENERAL, SPECIAL, INDIRECT,
+ INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ ARISING FROM, OUT OF THE USE OR INABILITY TO USE
+ THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&amp;display=swap">
+<style id="lughatix-arabic-neon-theme">
+@font-face {
+  font-family: "LughatiX Arabic Heading";
+  src: local("Traditional Arabic Bold"), local("Traditional Arabic"),
+       url("lughatix-arabic-title.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+.lughatix-arabic-neon {
+  font-family: "Aref Ruqaa", "LughatiX Arabic Heading", "Traditional Arabic", "Noto Naskh Arabic", var(--site-font-heading, serif), serif !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 3px rgba(255,255,255,.96), 0 0 10px rgba(229,250,255,.74), 0 0 23px rgba(116,213,247,.45), 0 0 44px rgba(68,179,235,.20) !important;
+  letter-spacing: normal !important;
+  line-height: 1.65 !important;
+  font-weight: 700 !important;
+  overflow-wrap: anywhere;
+}
+h1.lughatix-arabic-neon {font-size:clamp(36px,5vw,64px) !important}
+h2.lughatix-arabic-neon {font-size:clamp(34px,4.5vw,56px) !important}
+.mf-head h2.lughatix-arabic-neon {font-size:clamp(36px,5vw,64px) !important}
+h3.lughatix-arabic-neon, h4.lughatix-arabic-neon {font-size:clamp(26px,3.1vw,36px) !important}
+.mf-level > b.lughatix-arabic-neon {font-size:clamp(23px,3vw,32px) !important}
+.mf-mode > span.lughatix-arabic-neon {font-size:clamp(25px,3.1vw,34px) !important}
+.welcome p.lughatix-arabic-neon {font-size:clamp(22px,2.6vw,30px) !important}
+.mf-mode > span.lughatix-arabic-neon,.mf-level > b.lughatix-arabic-neon {text-shadow:0 0 3px rgba(255,255,255,.6),0 0 11px rgba(132,218,248,.33) !important}
+@media(max-width:580px) {
+ .mf-level > b.lughatix-arabic-neon {font-size:clamp(19px,5vw,25px) !important}
+ .mf-mode > span.lughatix-arabic-neon {font-size:24px !important}
+}
+</style>
+
 </head>
 <body>
 <div class="cinematic-splash" aria-hidden="true"><img src="lughatix-cinematic.png" alt="" width="1254" height="1254"></div>
@@ -2251,4 +2406,34 @@ restoreSupabaseSession();
 
 <script src="mufradat-bank.js"></script>
 <script src="mufradat-game.js"></script>
+
+<script id="lughatix-arabic-heading-detection">
+(function(){
+ "use strict";
+ // Only heading elements and explicit large Arabic game labels; do not modify quiz answers or note contents.
+ const selector='h1,h2,h3,h4,.mf-level > b,.mf-mode > span,.welcome p[lang="ar"],.mf-break-head b[lang="ar"]';
+ const hasArabic=/[\u0621-\u064A\u066E-\u06D3\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u;
+ function apply(el){
+   if(el.closest('.notes-paper,.notes-teacher-content,[contenteditable="true"],.mf-question'))return;
+   el.classList.toggle('lughatix-arabic-neon',hasArabic.test(el.textContent || ''));
+ }
+ function scan(root){
+   if(root.nodeType!==1) return;
+   if(root.matches(selector))apply(root);
+   const title=root.closest(selector);
+   if(title)apply(title);
+   root.querySelectorAll(selector).forEach(apply);
+ }
+ scan(document.body);
+ const observer=new MutationObserver(records=>{
+   for(const record of records){
+     if(record.type==='characterData'){const parent=record.target.parentElement;if(parent){const heading=parent.closest(selector);if(heading)apply(heading);}continue;}
+     if(record.target.nodeType===1&&record.target.matches(selector))apply(record.target);
+     for(const el of record.addedNodes){if(el.nodeType===1)scan(el);else if(el.nodeType===3){const h=el.parentElement?.closest(selector);if(h)apply(h);}}
+   }
+ });
+ observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
+</script>
+
 </body></html>
