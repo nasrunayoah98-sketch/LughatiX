@@ -1,10 +1,11 @@
 (function(){
 "use strict";
 const catalog=[
- {id:"easy",arabic:"الْمُبْتَدِئُ",en:"Beginner",seconds:20,cats:[["ar-en","Arabic → English","الْعَرَبِيَّةُ إِلَى الْإِنْجِلِيزِيَّةِ"],["en-ar","English → Arabic","الْإِنْجِلِيزِيَّةُ إِلَى الْعَرَبِيَّةِ"],["picture","Picture vocabulary","الْمُفْرَدَاتُ بِالصُّوَرِ"],["match","Match the words","الْمُطَابَقَةُ"],["true-false","True / False","صَحِيحٌ أَمْ خَطَأٌ"]]},
- {id:"medium",arabic:"الْمُتَوَسِّطُ",en:"Intermediate",seconds:30,cats:[["relations","Synonyms & antonyms","الْمُرَادِفُ وَالْمُضَادُّ"],["fill","Type the missing word","إِكْمَالُ الْفَرَاغِ"],["odd","Odd one out","الْكَلِمَةُ الْمُخْتَلِفَةُ"],["number","Singular, dual & plural","الْمُفْرَدُ وَالْمُثَنَّى وَالْجَمْعُ"]]},
+ {id:"easy",arabic:"الْمُبْتَدِئُ",en:"Beginner",seconds:20,cats:[["ar-en","Arabic → English","الْعَرَبِيَّةُ إِلَى الْإِنْجِلِيزِيَّةِ"],["en-ar","English → Arabic","الْإِنْجِلِيزِيَّةُ إِلَى الْعَرَبِيَّةِ"],["picture","Picture vocabulary","الْمُفْرَدَاتُ بِالصُّوَرِ"],["match","Match the words","الْمُطَابَقَةُ"],["true-false","True / False","صَحِيحٌ أَمْ خَطَأٌ"],["listening","Listening practice","الِاسْتِمَاعُ"]]},
+ {id:"medium",arabic:"الْمُتَوَسِّطُ",en:"Intermediate",seconds:30,cats:[["relations","Synonyms & antonyms","الْمُرَادِفُ وَالْمُضَادُّ"],["fill","Type the missing word","إِكْمَالُ الْفَرَاغِ"],["odd","Odd one out","الْكَلِمَةُ الْمُخْتَلِفَةُ"],["number","Singular, dual & plural","الْمُفْرَدُ وَالْمُثَنَّى وَالْجَمْعُ"],["writing","Writing practice","الْكِتَابَةُ"]]},
  {id:"hard",arabic:"الْمُنْتَهِي",en:"Advanced",seconds:45,cats:[["definition","Arabic definitions","التَّعْرِيفَاتُ"],["context","Meaning in context","الْمَعْنَى فِي السِّيَاقِ"],["scramble","Arrange letters","تَرْتِيبُ الْحُرُوفِ"],["situation","Phrases for situations","التَّرَاكِيبُ فِي الْمَوَاقِفِ"]]}
 ];
+const source=id=>["listening","writing"].includes(id)?"ar-en":id;
 const $=id=>document.getElementById(id);
 const escapeHTML=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const normalized=s=>String(s??"").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/\s+/g," ").trim();
@@ -14,7 +15,7 @@ const quizAudio=new Audio();
 quizAudio.src="lughatix-quiz.mp3";quizAudio.loop=true;quizAudio.preload="none";quizAudio.volume=.32;
 let musicNotice=false;
 function playMusic(){
- if(!state||state.finished||state.locked||breakActive||!musicEnabled||document.hidden)return;
+ if(!state||state.finished||state.locked||breakActive||!musicEnabled||document.hidden||state.cat==="listening")return;
  quizAudio.play().catch(()=>{if(!musicNotice){musicNotice=true;const el=$("mfAudioHint");if(el)el.textContent="Music blocked by the browser. Tap Resume music."; }});
 }
 function pauseMusic(){quizAudio.pause();}
@@ -22,7 +23,7 @@ function musicChanged(){if(musicEnabled)playMusic();else pauseMusic();}
 function stopTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
 function closeBreak(){const dlg=$("mfMotivation");if(dlg){const video=dlg.querySelector("video");if(video){video.pause();video.removeAttribute("src");video.load();}if(dlg.open)dlg.close();dlg.remove();}breakActive=false;}
 function leave(reset=false){
- stopTimer();pauseMusic();closeBreak();state=null;
+ stopTimer();pauseMusic();if(state?.cat==="listening")window.speechSynthesis?.cancel();closeBreak();state=null;
  if(reset){deck={};studentId=null;activeMs=0;quizAudio.currentTime=0;}
 }
 function account(){
@@ -42,23 +43,25 @@ function open(which){
  renderMenu();
  el.scrollIntoView({behavior:"smooth",block:"start"});
 }
+function openSkill(skill){open(skill==="listening"?"easy":"medium");}
+function playListening(){const q=state?.questions[state.index];if(!q?.audio||state.locked)return;if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){toast("Arabic audio is not available on this browser.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.audio);u.lang="ar-SA";const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith("ar"));if(v)u.voice=v;u.rate=.8;u.onerror=()=>toast("Arabic voice unavailable. Enable an Arabic voice in your device settings.");speechSynthesis.speak(u);}
 function renderMenu(){
  const el=area();if(!el)return;
  const l=catalog.find(x=>x.id===level),ch=window.LUGHATIX_CHAPTERS[chapter];
  el.innerHTML=`<div class="mf-shell">
  <div class="mf-head"><div><div class="mf-eyebrow">CHAPTER ${chapter} · ${escapeHTML(ch.ar)}</div><h2>الْمُفْرَدَاتُ</h2><p>Vocabulary Challenge</p></div><button class="btn btn-light btn-small" onclick="LughatiMufradat.close()">Close ×</button></div>
  <label class="mf-chapter"><span>Select chapter · الْبَابُ</span><select aria-label="Select chapter" onchange="LughatiMufradat.chooseChapter(Number(this.value))">${Object.entries(window.LUGHATIX_CHAPTERS).map(([n,c])=>`<option value="${n}" ${Number(n)===chapter?"selected":""}>Bab ${n} · ${escapeHTML(c.en)} · ${escapeHTML(c.ar)}</option>`).join("")}</select><small>${ch.count.toLocaleString()} questions · ${ch.vocab} vocabulary entries</small></label>
- <div class="mf-levels">${catalog.map(x=>`<button class="mf-level ${x.id} ${level===x.id?'selected':''}" aria-pressed="${level===x.id}" onclick="LughatiMufradat.chooseLevel('${x.id}')"><b lang="ar" dir="rtl">${x.arabic}</b><small>${x.en}</small><span>${x.cats.reduce((sum,[id])=>sum+(ch.bank[id]?.length||0),0)} questions</span></button>`).join("")}</div>
+ <div class="mf-levels">${catalog.map(x=>`<button class="mf-level ${x.id} ${level===x.id?'selected':''}" aria-pressed="${level===x.id}" onclick="LughatiMufradat.chooseLevel('${x.id}')"><b lang="ar" dir="rtl">${x.arabic}</b><small>${x.en}</small><span>${x.cats.reduce((sum,[id])=>sum+(ch.bank[source(id)]?.length||0),0)} questions</span></button>`).join("")}</div>
  <div class="mf-meta"><span>Choose a challenge</span><span>10 questions per round · ${l.seconds}s per question</span></div>
- <div class="mf-modes">${l.cats.map(([id,en,ar])=>`<button class="mf-mode" onclick="LughatiMufradat.start('${id}')"><span lang="ar" dir="rtl">${ar}</span><strong>${en}</strong><small>${ch.bank[id].length} questions · Play →</small></button>`).join("")}</div>
- <p class="mf-foot">+10 points per correct answer · Questions are shuffled · Motivation break every 5 active minutes</p>
+ <div class="mf-modes">${l.cats.map(([id,en,ar])=>`<button class="mf-mode" onclick="LughatiMufradat.start('${id}')"><span lang="ar" dir="rtl">${ar}</span><strong>${en}</strong><small>${ch.bank[source(id)].length} questions · Play →</small></button>`).join("")}</div>
+ <p class="mf-foot">+10 Dirham per correct answer · Questions are shuffled · Motivation break every 5 active minutes</p>
  </div>`;
 }
 function chooseChapter(n){if(window.LUGHATIX_CHAPTERS[n]){chapter=n;renderMenu();}}
 function chooseLevel(id){if(catalog.some(x=>x.id===id)){level=id;renderMenu();}}
 function close(){leave(false);const el=area();if(el)el.classList.add("hide");}
 function draw(cat){
- const all=window.LUGHATIX_CHAPTERS[chapter].bank[cat], key=chapter+":"+cat, size=Math.min(10,all.length);
+ const all=window.LUGHATIX_CHAPTERS[chapter].bank[source(cat)], key=chapter+":"+cat, size=Math.min(10,all.length);
  let order=deck[key]??[];
  if(order.length<size){
   const old=new Set(order);
@@ -66,15 +69,15 @@ function draw(cat){
  }
  const ids=order.splice(0,size);deck[key]=order;
  const map=new Map(all.map(q=>[q.id,q]));
- return ids.map(id=>map.get(id));
+ return ids.map(id=>{const q=map.get(id);if(cat==="listening")return {...q,q:"Listen to the Arabic word, then choose its English meaning.",audio:q.ar,ar:""};if(cat==="writing")return {id:q.id,q:"Write the Arabic word for: "+q.a,kind:"type",a:q.ar};return q;});
 }
 function start(cat){
  if(!account())return;
  const l=catalog.find(x=>x.cats.some(y=>y[0]===cat));if(!l)return;
  level=l.id;
- if(!window.LUGHATIX_CHAPTERS?.[chapter]?.bank?.[cat]?.length){toast("Question bank not loaded. Please refresh.");return;}
+ if(!window.LUGHATIX_CHAPTERS?.[chapter]?.bank?.[source(cat)]?.length){toast("Question bank not loaded. Please refresh.");return;}
  stopTimer();closeBreak();pauseMusic();quizState=null;
- state={cat,level:l.id,duration:l.seconds,questions:draw(cat),index:0,score:0,locked:false,finished:false,leftMs:l.seconds*1000,selected:[],token:Symbol()};
+ state={cat,level:l.id,duration:l.seconds,questions:draw(cat),index:0,score:0,locked:false,finished:false,leftMs:l.seconds*1000,selected:[],token:Symbol(),roundId:LXProfile.roundId()};
  musicNotice=false;quizAudio.currentTime=0;
  showQuestion();
 }
@@ -115,14 +118,14 @@ function showQuestion(){
  const el=area();if(!el){leave(false);return;}
  el.innerHTML=`<div class="mf-shell">
   <div class="mf-head"><div><div class="mf-eyebrow">CHAPTER ${chapter} · ${escapeHTML(label[1])}</div><h2 lang="ar" dir="rtl">${label[2]}</h2></div><button class="btn btn-light btn-small" onclick="LughatiMufradat.quitRound()">Exit round ×</button></div>
-  <div class="mf-progress"><span>Question ${s.index+1} / ${s.questions.length}</span><span>${s.score} points</span><strong id="mfTime">${s.duration}s</strong></div>
+  <div class="mf-progress"><span>Question ${s.index+1} / ${s.questions.length}</span><span>${s.score} Dirham</span><strong id="mfTime">${s.duration}s</strong></div>
   <div class="mf-timebar"><div id="mfTimeBar" style="width:100%"></div></div>
-  <div class="mf-question"><div class="mf-prompt" dir="auto">${escapeHTML(q.q)}</div>${(q.image!=null||q.crop)?picture(q):""}${q.ar?`<div class="mf-ar" dir="auto">${heading(q)}</div>`:""}${q.statement?`<div class="mf-statement">${escapeHTML(q.statement)}</div>`:""}${q.hint?`<div class="mf-hint">Hint: ${escapeHTML(q.hint)}</div>`:""}</div>
+  <div class="mf-question"><div class="mf-prompt" dir="auto">${escapeHTML(q.q)}</div>${q.audio?`<button class="btn btn-primary" onclick="LughatiMufradat.playListening()">🔊 Listen again</button>`:""}${(q.image!=null||q.crop)?picture(q):""}${q.ar?`<div class="mf-ar" dir="auto">${heading(q)}</div>`:""}${q.statement?`<div class="mf-statement">${escapeHTML(q.statement)}</div>`:""}${q.hint?`<div class="mf-hint">Hint: ${escapeHTML(q.hint)}</div>`:""}</div>
   <div id="mfControls">${controls}</div>
   <div id="mfFeedback" role="status"></div>
   <div class="mf-audio"><small id="mfAudioHint"></small><button class="btn btn-light btn-small" onclick="LughatiMufradat.resumeMusic()">♪ Resume music</button></div>
  </div>`;
- lastTick=performance.now();timer=setInterval(tick,150);playMusic();
+ lastTick=performance.now();timer=setInterval(tick,150);playMusic();if(q.audio)playListening();
 }
 function tick(){
  const s=state;if(!s||s.locked||s.finished||breakActive||document.hidden||activeView!=="games"){lastTick=performance.now();return;}
@@ -161,7 +164,7 @@ function resumeBreak(){
  // Clear flag before closing so close event doesn't re-enter.
  breakActive=false;closeBreak();
  if(state&&!state.locked&&!state.finished&&activeView==="games"){
-  lastTick=performance.now();timer=setInterval(tick,150);playMusic();
+  lastTick=performance.now();timer=setInterval(tick,150);playMusic();if(q.audio)playListening();
  }
 }
 function answer(i){const s=state;if(!s||s.locked||breakActive)return;grade(s.display[i]===s.questions[s.index].a,false,i);}
@@ -194,7 +197,7 @@ function submit(){
 }
 function grade(correct,timeout=false,choice=-1){
  const s=state;if(!s||s.locked||s.finished)return;
- s.locked=true;stopTimer();pauseMusic();const q=s.questions[s.index];
+ s.locked=true;stopTimer();pauseMusic();if(s.cat==="listening")window.speechSynthesis?.cancel();if(!timeout)LXLegendary.attempt(s.roundId,s.index,["listening","writing"].includes(s.cat)?s.cat:"vocab",correct);const q=s.questions[s.index];
  if(correct)s.score+=10;
  const controls=$("mfControls");if(controls)controls.querySelectorAll("button,input,select").forEach(el=>el.disabled=true);
  if(q.opts&&s.display)s.display.forEach((x,i)=>{const b=$("mfOpt"+i);if(b)b.classList.toggle(x===q.a?"correct":(i===choice?"wrong":"not-selected"),true);});
@@ -221,11 +224,12 @@ async function finish(){
  if(current?.role!=="student")return;
  const stillHere=()=>state===s&&current?.id===uid&&activeView==="games";
  try{
-  const {error}=await supabaseClient.rpc('submit_game_score',{p_game_type:'vocab',p_points:points});
+  await LXLegendary.flush();
+  const {error}=await LXProfile.exercise(s.roundId,'vocab',points,s.questions.length);
   if(error)throw error;
   const {data:updated,error:profileError}=await supabaseClient.from('profiles').select('id,total_points,games_played').eq('id',uid).single();
   if(current?.id===uid&&updated&&!profileError){current.score=Number(updated.total_points)||0;current.games=Number(updated.games_played)||0;}
-  if(current?.id===uid)await loadLeaderboard();
+  if(current?.id===uid){await loadLeaderboard();LXLegendary.refresh();}
   if(stillHere()&&$("mfSaveStatus"))$("mfSaveStatus").textContent=profileError?"Score saved. Refresh dashboard to update total.":"Score saved to your global leaderboard.";
  }catch(e){if(stillHere()&&$("mfSaveStatus"))$("mfSaveStatus").textContent="Score could not be confirmed. Check your dashboard before playing again.";console.error("Mufradat score",e);}
 }
@@ -234,5 +238,5 @@ document.addEventListener("visibilitychange",()=>{
  if(document.hidden){pauseMusic();if(breakActive)$("mfMotivation")?.querySelector("video")?.pause();}
  else if(!breakActive)playMusic();
 });
-window.LughatiMufradat={open,chooseChapter,chooseLevel,start,close,quitRound,leave,musicChanged,resumeMusic:()=>{if(musicEnabled)playMusic();else toast("Turn Music ON in Audio Settings.");},answer,submit,key:keyboardKey,backspace,clearInput,letter,resetLetters,undoLetter,next};
+window.LughatiMufradat={openSkill,playListening,activityActive:()=>Boolean(state&&!state.locked&&!state.finished&&!breakActive&&state.leftMs>0),open,chooseChapter,chooseLevel,start,close,quitRound,leave,musicChanged,resumeMusic:()=>{if(musicEnabled)playMusic();else toast("Turn Music ON in Audio Settings.");},answer,submit,key:keyboardKey,backspace,clearInput,letter,resetLetters,undoLetter,next};
 })();

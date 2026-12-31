@@ -445,7 +445,11 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
 
 </style>
 <link rel="stylesheet" href="mufradat.css">
-<link rel="stylesheet" href="lughatix-tournament.css?v=6">
+<link rel="stylesheet" href="lughatix-tournament.css?v=7">
+<link rel="stylesheet" href="lughatix-profile.css?v=2">
+<script src="lughatix-profile.js?v=2"></script>
+<link rel="stylesheet" href="lughatix-legendary.css?v=1">
+<script src="lughatix-legendary.js?v=1"></script>
 
 <!-- Noto Naskh Arabic fallback font license:
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
@@ -657,6 +661,7 @@ h3.lughatix-arabic-neon, h4.lughatix-arabic-neon {font-size:clamp(26px,3.1vw,36p
     </div>
   </section>
 
+  <section id="lxLegendaryStrip" class="lx-legend-strip" aria-label="Legendary badges" hidden></section>
   <section id="loginScreen" class="login-wrap">
     <div class="hero">
       <img class="hero-emblem" src="lughatix-cinematic.png" alt="LughatiX · لُغَتِي" width="1254" height="1254" fetchpriority="high">
@@ -695,7 +700,7 @@ h3.lughatix-arabic-neon, h4.lughatix-arabic-neon {font-size:clamp(26px,3.1vw,36p
           </div>
           <progress id="welcomeSongProgress" max="1" value="0" aria-label="Song progress"></progress>
         </section>
-        <div id="view"></div>
+        <button id="lxBack" type="button" class="btn btn-light lx-back" onclick="goBack()" hidden>← Back</button><div id="view"></div>
       </div>
     </div>
   </main>
@@ -712,7 +717,7 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
-let cloudStudents=[], current=null, activeView='dashboard', quizState=null;
+let cloudStudents=[], current=null, activeView='dashboard', quizState=null;let lxNavHistory=[];
 async function loadStudents(roleOverride=null){
   // Teacher-only, server-checked roster endpoint. Students do not need the full class roster.
   if ((roleOverride || current?.role) !== 'teacher') {
@@ -802,9 +807,10 @@ login(user);
 
 });
 
-function login(u, playWelcome=true){current=u;window.syncLughatiPrayerSession?.();activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();beginWelcomeSong(playWelcome);}
+function login(u, playWelcome=true){current=u;lxNavHistory=[];window.syncLughatiPrayerSession?.();activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').classList.remove('lx-side-avatar');document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();window.LXProfile.start();beginWelcomeSong(playWelcome);}
 async function logout() {
     window.LughatiTournament?.stop();
+    await window.LXProfile.stop();
     window.LughatiMufradat?.leave(true); clearInterval(gameTimer); quizState=null;
     stopGlobalRanking(); resetGlobalRanking();
     endWelcomeSong();
@@ -827,44 +833,32 @@ async function logout() {
 }
 
 function buildNav() {
-    const nav = document.getElementById('nav');
-
-    // Keep role-specific access while using the same Arabic/English layout.
-    const items = current.role === 'teacher'
-        ? [
-            ['dashboard', '▦', 'لوحة التحكم', 'Dashboard'],
-            ['leaderboard', '🏆', 'لوحة المتصدرين', 'Scoreboard'],
-            ['students', '♙', 'إدارة الطلاب', 'Manage Students'],
-            ['games', '🎮', 'الألعاب العربية', 'Arabic Games'],
-            ['tournament', '🏆', 'البطولة', 'Tournament Admin'],
-            ['notes', '📚', 'ملاحظات النحو', 'NOTES Management'],
-            ['integrations', '↗', 'روابط التعلم', 'Integrations']
-        ]
-        : [
-            ['dashboard', '🏠', 'لوحة التحكم', 'My Dashboard'],
-            ['leaderboard', '🏆', 'لوحة المتصدرين', 'Scoreboard'],
-            ['games', '🎮', 'العب وتعلّم', 'Play Games'],
-            ['tournament', '🏆', 'البطولة', 'Tournament'],
-            ['notes', '📚', 'ملاحظاتي', 'Notes'],
-            ['integrations', '🌐', 'روابط التعلّم', 'Learning Links']
-        ];
-
-    nav.innerHTML = items.map(([id, icon, ar, en]) => `
-        <button class="student-nav-item ${activeView === id ? 'active' : ''}"
-            onclick="go('${id}')">
-            <span class="student-nav-icon">${icon}</span>
-            <span class="student-nav-labels">
-                <span class="student-nav-ar" lang="ar" dir="rtl">${ar}</span>
-                <span class="student-nav-en" lang="en">${en}</span>
-            </span>
-        </button>
-    `).join('') + `
-        <button class="student-nav-logout" onclick="logout()">
-            ⇥ &nbsp; تسجيل الخروج · Log out
-        </button>`;
+    const items=[
+      ['profile','👤','المَلْفُ التَّعْرِيفِي','Profile'],
+      ['dashboard','▦','لَوْحَةُ التَّحَكُّمِ','Dashboard'],
+      ...(current.role==='teacher'?[['students','♙','إَدَارَةُ الطُّلَّابِ','Student Management']]:[]),
+      ['leaderboard','🏆','لَوْحَةُ المُتَصَدِّرِيْن','Scoreboard'],
+      ['notes','📚','مُلَاحَظَاتُ','Notes'],
+      ['arabic-games','🎮','أَلْعَابُ العَرَبِيَّةِ','Arabic Games'],
+      ['integrations','↗','رَوَابِطُ التَّعَلُّمِ','Integrations']
+    ];
+    const section=['games','tournament'].includes(activeView)?'arabic-games':activeView;
+    const nav=document.getElementById('nav');
+    nav.innerHTML=items.map(([id,icon,ar,en])=>`<button class="student-nav-item ${section===id?'active':''}" ${section===id?'aria-current="page"':''} onpointerenter="this.style.setProperty('--spin',Math.random()<.5?-1:1)" onclick="go('${id}')"><span class="student-nav-icon">${icon}</span><span class="student-nav-labels"><span class="student-nav-ar" lang="ar" dir="rtl">${ar}</span><span class="student-nav-en" lang="en">${en}</span></span></button>`).join('');
+    const back=document.getElementById('lxBack');if(back)back.hidden=activeView==='dashboard'&&!lxNavHistory.length;
 }
-
-function go(v){if(activeView==='tournament'&&v!=='tournament')window.LughatiTournament?.stop();if(activeView==='games'){window.LughatiMufradat?.leave();clearInterval(gameTimer);quizState=null;stopBackgroundMusic();}if(activeView==='leaderboard'&&v!=='leaderboard')stopGlobalRanking();activeView=v;buildNav();render();}
+function go(v,back=false){
+ if(!current||!['profile','dashboard','students','leaderboard','notes','arabic-games','games','tournament','integrations'].includes(v))return;
+ if(v==='students'&&current.role!=='teacher')return;
+ if(v===activeView)return;
+ if(!back)lxNavHistory.push(activeView);
+ if(activeView==='tournament')window.LughatiTournament?.stop();
+ if(activeView==='games'){window.LughatiMufradat?.leave();clearInterval(gameTimer);quizState=null;stopBackgroundMusic();}
+ if(activeView==='leaderboard')stopGlobalRanking();
+ activeView=v;buildNav();render();document.getElementById('view')?.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function goBack(){let target=lxNavHistory.pop();if(!target)target=['games','tournament'].includes(activeView)?'arabic-games':'dashboard';if(target===activeView)target='dashboard';go(target,true);buildNav();}
+function arabicGamesView(){return `<div class="welcome"><div><h1 lang="ar" dir="rtl">أَلْعَابُ العَرَبِيَّةِ</h1><p>Arabic Games</p></div></div><div class="lx-game-choices"><button class="lx-game-choice" onpointerenter="this.style.setProperty('--spin',Math.random()<.5?-1:1)" onclick="go('games')"><span class="student-nav-icon">🧩</span><strong lang="ar" dir="rtl">التَّمْرِينَاتُ</strong><span>Exercises</span></button><button class="lx-game-choice" onpointerenter="this.style.setProperty('--spin',Math.random()<.5?-1:1)" onclick="go('tournament')"><span class="student-nav-icon">🏆</span><strong lang="ar" dir="rtl">البُطُوْلَةُ</strong><span>Tournament</span></button></div>`;}
 
 let leaderboardStudents = [];
 let globalSummary = null;
@@ -874,18 +868,18 @@ let globalRankTimer=null,globalSearchTimer=null,globalRankSeq=0;
 
 function normaliseGlobalRows(rows){
   return (Array.isArray(rows)?rows:[]).map(p=>({
-    globalRank:Number(p.global_rank)||0,
+    globalRank:Number(p.global_rank)||0,id:p.id,normalScore:Number(p.normal_points)||0,wallet:{dinar:p.dinar,dirham:p.dirham,fulus:p.fulus,weighted_score:p.total_points},
     name:p.full_name||'Unnamed student',studentCode:p.student_code||'',
     score:Number(p.total_points)||0,games:Number(p.games_played)||0,isMe:p.is_me===true,active:true
   }));
 }
 function applyGlobalSummary(data){
   globalSummary={total:Number(data.total)||0,ownRank:data.own_rank==null?null:Number(data.own_rank),ownPoints:data.own_points,ownGames:data.own_games};
-  if(current?.role==='student'&&data.own_points!=null){current.score=Number(data.own_points)||0;current.games=Number(data.own_games)||0;}
+  if(current?.role==='student'&&data.own_points!=null){current.score=Number(data.own_points)||0;current.games=Number(data.own_games)||0;if(data.own_wallet){LXLegendary.setWallet({...data.own_wallet,weighted_score:data.own_wallet.weighted_score});}}
 }
 async function loadLeaderboard(){
   try{
-    const {data,error}=await supabaseClient.rpc('lughatix_global_ranking',{p_page:1,p_page_size:8,p_search:''});
+    const {data,error}=await supabaseClient.rpc('lx_legendary_ranking',{p_page:1,p_page_size:8,p_search:''});
     if(error||!data){console.error('Global ranking unavailable:',error);globalSummary=null;leaderboardStudents=[];return false;}
     applyGlobalSummary(data);leaderboardStudents=normaliseGlobalRows(data.rows);return true;
   }catch(error){console.error('Global ranking unavailable:',error);globalSummary=null;leaderboardStudents=[];return false;}
@@ -909,7 +903,7 @@ async function refreshGlobalRanking(background=false){
   const sequence=++globalRankSeq, userId=current.id, page=globalRankState.page, search=globalRankState.search;
   globalRankState.busy=true;globalRankState.error='';paintGlobalRanking();
   try{
-    const {data,error}=await supabaseClient.rpc('lughatix_global_ranking',{p_page:page,p_page_size:GLOBAL_PAGE_SIZE,p_search:search});
+    const {data,error}=await supabaseClient.rpc('lx_legendary_ranking',{p_page:page,p_page_size:GLOBAL_PAGE_SIZE,p_search:search});
     if(sequence!==globalRankSeq||current?.id!==userId||activeView!=='leaderboard')return;
     if(error||!data)throw new Error(error?.message||'No ranking data returned.');
     globalRankState.result={total:Number(data.total)||0,filteredTotal:Number(data.filtered_total)||0,page:Number(data.page)||1,rows:normaliseGlobalRows(data.rows)};
@@ -954,8 +948,8 @@ function paintGlobalRanking(){
   if(!result){box.innerHTML='<p class="sub" role="status">'+esc(state.error||'Loading rankings…')+'</p>';return;}
   const pages=Math.max(1,Math.ceil(result.filteredTotal/GLOBAL_PAGE_SIZE));
   const from=result.filteredTotal?(result.page-1)*GLOBAL_PAGE_SIZE+1:0,to=(result.page-1)*GLOBAL_PAGE_SIZE+result.rows.length;
-  const rows=result.rows.map(s=>`<tr class="${s.isMe?'global-rank-me':''}"><td><span class="global-position">${s.globalRank<=3?['🥇','🥈','🥉'][s.globalRank-1]:'#'+s.globalRank.toLocaleString()}</span><small class="global-rank-num">${s.globalRank<=3?'#'+s.globalRank:''}</small></td><td><b>${esc(s.name)}</b>${s.isMe?' <span class="global-you">You</span>':''}<br><small class="sub">${esc(s.studentCode)}</small></td><td><b>${s.score.toLocaleString()}</b></td><td>${s.games.toLocaleString()}</td><td><span class="level-tag ${rank(s.score)[1]}">${rank(s.score)[0]}</span></td></tr>`).join('');
-  box.innerHTML=`<div class="global-result-meta"><span>${from.toLocaleString()}–${to.toLocaleString()} of ${result.filteredTotal.toLocaleString()} ${state.search?'matching':'registered'} students</span><span>Page ${result.page} of ${pages}</span></div><div class="table-wrap"><table class="global-rank-table"><thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Games</th><th>Level</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No matching students.</td></tr>'}</tbody></table></div><div class="global-pagination"><button class="btn btn-light" onclick="setGlobalRankPage(${result.page-1})" ${result.page<=1||state.busy?'disabled':''}>← Previous</button><form onsubmit="event.preventDefault();setGlobalRankPage(this.elements.page.value)"><label for="globalPageInput">Page</label><input id="globalPageInput" name="page" type="number" value="${result.page}" min="1" max="${pages}" required><button class="btn btn-light" type="submit" ${state.busy?'disabled':''}>Go</button></form><button class="btn btn-light" onclick="setGlobalRankPage(${result.page+1})" ${result.page>=pages||state.busy?'disabled':''}>Next →</button></div>`;
+  const rows=result.rows.map(s=>`<tr class="${s.isMe?'global-rank-me':''}"><td><span class="global-position">${s.globalRank<=3?['🥇','🥈','🥉'][s.globalRank-1]:'#'+s.globalRank.toLocaleString()}</span><small class="global-rank-num">${s.globalRank<=3?'#'+s.globalRank:''}</small></td><td><b>${esc(s.name)}</b>${s.isMe?' <span class="global-you">You</span>':''}<br><small class="sub">${esc(s.studentCode)}</small></td><td>${LXLegendary.walletFor(s,true)}</td><td>${s.games.toLocaleString()}</td><td><span class="level-tag ${rank(s.normalScore??s.score)[1]}">${rank(s.normalScore??s.score)[0]}</span></td></tr>`).join('');
+  box.innerHTML=`<div class="global-result-meta"><span>${from.toLocaleString()}–${to.toLocaleString()} of ${result.filteredTotal.toLocaleString()} ${state.search?'matching':'registered'} students</span><span>Page ${result.page} of ${pages}</span></div><div class="table-wrap"><table class="global-rank-table"><thead><tr><th>Rank</th><th>Student</th><th>Dinar · Dirham · Fulus</th><th>Games</th><th>Level</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No matching students.</td></tr>'}</tbody></table></div><div class="global-pagination"><button class="btn btn-light" onclick="setGlobalRankPage(${result.page-1})" ${result.page<=1||state.busy?'disabled':''}>← Previous</button><form onsubmit="event.preventDefault();setGlobalRankPage(this.elements.page.value)"><label for="globalPageInput">Page</label><input id="globalPageInput" name="page" type="number" value="${result.page}" min="1" max="${pages}" required><button class="btn btn-light" type="submit" ${state.busy?'disabled':''}>Go</button></form><button class="btn btn-light" onclick="setGlobalRankPage(${result.page+1})" ${result.page>=pages||state.busy?'disabled':''}>Next →</button></div>`;
 }
 
 function students() {
@@ -967,7 +961,7 @@ function students() {
 }
 
 function rank(score){if(score>=1500)return ['KING','level-king','♛'];if(score>=1000)return ['PLATINUM','level-platinum','✦'];if(score>=600)return ['GOLD','level-gold','🥇'];if(score>=250)return ['SILVER','level-silver','🥈'];return ['BRONZE','level-bronze','🥉'];}
-function nextRank(score){let r=rank(score)[0];let thresholds={BRONZE:250,SILVER:600,GOLD:1000,PLATINUM:1500,KING:1500};return r==='KING'?{next:1500,left:0,label:'Maximum rank achieved'}:{next:thresholds[r],left:thresholds[r]-score,label:`${thresholds[r]-score} points to ${({BRONZE:'SILVER',SILVER:'GOLD',GOLD:'PLATINUM',PLATINUM:'KING'})[r]}`};}
+function nextRank(score){let r=rank(score)[0];let thresholds={BRONZE:250,SILVER:600,GOLD:1000,PLATINUM:1500,KING:1500};return r==='KING'?{next:1500,left:0,label:'Maximum rank achieved'}:{next:thresholds[r],left:thresholds[r]-score,label:`${thresholds[r]-score} Fulus to ${({BRONZE:'SILVER',SILVER:'GOLD',GOLD:'PLATINUM',PLATINUM:'KING'})[r]}`};}
 function greeting(){return new Date().getHours()<12?'Good morning':new Date().getHours()<18?'Good afternoon':'Good evening';}
 function stat(label,value,sub){return `<div class="stat-card"><small>${label}</small><strong>${value}</strong><em>${sub}</em></div>`;}
 
@@ -982,7 +976,7 @@ function leaderboard(limit = 8) {
                 <tr>
                     <th>Rank</th>
                     <th>Student</th>
-                    <th>Points</th>
+                    <th>Dinar · Dirham · Fulus</th>
                     <th>Games</th>
                     <th>Level</th>
                 </tr>
@@ -993,9 +987,9 @@ function leaderboard(limit = 8) {
                         <td><span class="rank-no">${(s.globalRank||i+1)<=3?['🥇','🥈','🥉'][(s.globalRank||i+1)-1]:(s.globalRank||i+1).toLocaleString()}</span></td>
                         <td><b>${esc(s.name)}</b><br>
                         <small style="color:var(--muted)">${esc(s.studentCode || '')}</small></td>
-                        <td><b>${s.score.toLocaleString()}</b></td>
+                        <td>${LXLegendary.walletFor(s,true)}</td>
                         <td>${s.games}</td>
-                        <td><span class="level-tag ${rank(s.score)[1]}">${rank(s.score)[0]}</span></td>
+                        <td><span class="level-tag ${rank(s.normalScore??s.score)[1]}">${rank(s.normalScore??s.score)[0]}</span></td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -1003,7 +997,7 @@ function leaderboard(limit = 8) {
     </div>`;
 }
 
-function gameCards(){return `<div class="games"><div class="game-card"><div class="game-icon">🏆</div><h3>بُطُولَةُ الْمُفْرَدَاتِ</h3><p>Live Mufradat tournament · Separate tournament points</p><button class="btn btn-primary" onclick="go('tournament')">${current?.role==='teacher'?'Manage tournament →':'Join tournament →'}</button></div><div class="game-card"><div class="game-icon">🧩</div><h3>الْمُفْرَدَاتُ وَالتَّرَاكِيبُ</h3><p>12 chapters · 15,886 questions · 13 challenge types</p><button class="btn btn-primary" onclick="LughatiMufradat.open()">Choose level →</button></div><div class="game-card"><div class="game-icon">👤</div><h3>Pronoun Quest</h3><p>Practise independent and attached Arabic pronouns.</p><label class="field"><span>Difficulty</span><select id="level-pronoun"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('pronoun',document.getElementById('level-pronoun').value)">Play now →</button></div><div class="game-card"><div class="game-icon">⚡</div><h3>Grammar Challenge</h3><p>Questions across the other eight grammar topics.</p><label class="field"><span>Difficulty</span><select id="level-verb"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('verb',document.getElementById('level-verb').value)">Play now →</button></div></div>`;}
+function gameCards(){return `<div class="games"><div class="game-card"><div class="game-icon">🧩</div><h3>الْمُفْرَدَاتُ وَالتَّرَاكِيبُ</h3><p>12 chapters · 15,886 questions · 13 challenge types</p><button class="btn btn-primary" onclick="LughatiMufradat.open()">Choose level →</button></div><div class="game-card"><div class="game-icon">👤</div><h3>Pronoun Quest</h3><p>Practise independent and attached Arabic pronouns.</p><label class="field"><span>Difficulty</span><select id="level-pronoun"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('pronoun',document.getElementById('level-pronoun').value)">Play now →</button></div><div class="game-card"><div class="game-icon">⚡</div><h3>Grammar Challenge</h3><p>Questions across the other eight grammar topics.</p><label class="field"><span>Difficulty</span><select id="level-verb"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('verb',document.getElementById('level-verb').value)">Play now →</button></div><div class="game-card"><div class="game-icon">🎧</div><h3>الِاسْتِمَاعُ</h3><p>Listening practice</p><button class="btn btn-primary" onclick="LughatiMufradat.openSkill('listening')">Choose chapter →</button></div><div class="game-card"><div class="game-icon">✍️</div><h3>الْكِتَابَةُ</h3><p>Arabic writing practice</p><button class="btn btn-primary" onclick="LughatiMufradat.openSkill('writing')">Choose chapter →</button></div></div>`;}
 function links(){return `<div class="quick-links"><a href="https://kahoot.com/" target="_blank" rel="noopener">🎯 &nbsp; Open Kahoot! <span style="margin-left:auto">↗</span></a><a href="https://sheets.google.com/" target="_blank" rel="noopener">📊 &nbsp; Google Sheets <span style="margin-left:auto">↗</span></a><a href="https://quizizz.com/" target="_blank" rel="noopener">📝 &nbsp; Quizizz <span style="margin-left:auto">↗</span></a><a href="https://wordwall.net/" target="_blank" rel="noopener">🎲 &nbsp; Wordwall <span style="margin-left:auto">↗</span></a></div>`;}
 
 function render() {
@@ -1011,7 +1005,11 @@ function render() {
 
     let v = document.getElementById('view');
 
-    if (activeView === 'dashboard') {
+    if (activeView === 'profile') {
+        v.innerHTML=LXProfile.view();LXProfile.open();
+    }
+    else if (activeView === 'arabic-games') {v.innerHTML=arabicGamesView();}
+    else if (activeView === 'dashboard') {
         v.innerHTML = current.role === 'teacher'
             ? teacherDashboard()
             : studentDashboard();
@@ -1028,7 +1026,7 @@ function render() {
         LughatiTournament.start();
     }
     else if (activeView === 'students') {
-        v.innerHTML = studentsView();
+        v.innerHTML = current.role==='teacher'?studentsView():'';if(current.role==='teacher')LXProfile.refreshRoster();
     }
     else if (activeView === 'integrations') {
         v.innerHTML = integrationView();
@@ -1249,7 +1247,7 @@ async function saveStudentPersonalNote(topicNo){
  if(plain.length>=100&&!notesRewardClaimed){
   const {data,error:rewardError}=await supabaseClient.rpc('claim_personal_note_reward',{p_topic_no:topicNo});
   if(rewardError){console.error(rewardError);toast('Notes saved. Reward could not be claimed yet.');}
-  else if(data?.awarded){notesRewardClaimed=true;current.score=(Number(current.score)||0)+10;await loadLeaderboard();toast('Congratulations! You earned 10 points.');}
+  else if(data?.awarded){notesRewardClaimed=true;current.score=(Number(current.score)||0)+10;await loadLeaderboard();toast('Congratulations! You earned 10 Fulus.');LXLegendary.refresh();}
   else notesRewardClaimed=true;
  }
  await renderStudentNotesTopic(document.getElementById('notesModuleBody'));
@@ -1259,29 +1257,29 @@ async function claimVideoLessonReward(topicNo){
  if(current?.role!=='student')return;
  const {data,error}=await supabaseClient.rpc('claim_video_lesson_reward',{p_topic_no:topicNo});
  if(error){console.error('Video reward claim failed:',error);toast('Video completed, but reward could not be confirmed.');return;}
- if(data?.awarded){current.score=(Number(current.score)||0)+10;toast('Great work! You earned 10 video points.');}
- else toast('You have already earned points for this video.');
- await loadLeaderboard();
+ if(data?.awarded){current.score=(Number(current.score)||0)+10;toast('Great work! You earned 10 Fulus for the video.');}
+ else toast('You have already earned Fulus for this video.');
+ await loadLeaderboard();LXLegendary.refresh();
 }
 
-function studentDashboard(){let r=rank(current.score),n=nextRank(current.score),pct=r[0]==='KING'?100:Math.min(100,current.score/n.next*100);return `<div class="welcome"><div><h1>${greeting()}, ${esc(current.name.split(' ')[0])}! 👋</h1><p>Ready to make progress in Arabic today?</p></div><span class="pill">✦ LEARNING ARENA</span></div><div class="stats">${stat('TOTAL POINTS',current.score.toLocaleString(),'✦ Your learning score')}${stat('GAMES PLAYED',current.games,'↗ Keep practising')}${stat('CURRENT LEVEL',r[0],r[2]+' Achievement rank')}${stat('GLOBAL POSITION',globalSummary?.ownRank?'#'+globalSummary.ownRank.toLocaleString():'—','🏆 Global ranking')}</div><div class="grid-two"><div><div class="panel level-card"><span class="rank">${r[2]} ${r[0]} LEVEL</span><h2>${r[0]==='KING'?'You rule the arena!':'Keep climbing!'}</h2><p>${n.label}. Every correct answer earns you points.</p><div class="progress"><span style="width:${pct}%"></span></div><div class="level-meta"><span>${current.score} points</span><span>${n.next} points</span></div></div><div class="panel"><div class="panel-head"><h3>🎮 Choose a game</h3><small>Earn up to 50 points per round</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>🏆 Top learners</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">View all</button></div>${leaderboard(5)}</div><div class="panel"><div class="panel-head"><h3>🔗 Learning tools</h3></div>${links()}</div></div></div>`;}
-function teacherDashboard(){let ss=students(),avg=Math.round(ss.reduce((a,s)=>a+s.score,0)/(ss.length||1)),king=ss.filter(s=>rank(s.score)[0]==='KING').length;return `<div class="welcome"><div><h1>Teacher Dashboard 👋</h1><p>Monitor progress, manage learners and launch Arabic challenges.</p></div><span class="pill">ADMIN CONTROL CENTRE</span></div><div class="stats">${stat('REGISTERED STUDENTS',globalSummary?globalSummary.total.toLocaleString():'—','● Global student count')}${stat('AVERAGE SCORE',avg.toLocaleString(),'↗ Loaded roster')}${stat('GAMES COMPLETED',ss.reduce((a,s)=>a+s.games,0),'✦ Loaded roster')}${stat('KING ACHIEVERS',king,'♛ Loaded roster')}</div><div class="grid-two"><div><div class="panel"><div class="panel-head"><h3>🏆 Live scoreboard</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">Full scoreboard</button></div>${leaderboard(7)}</div><div class="panel"><div class="panel-head"><h3>🎮 Learning games</h3><small>Built-in activities</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>⚡ Quick actions</h3></div><button class="btn btn-primary" style="width:100%;margin-bottom:9px" onclick="go('students')">♙ View / refresh students</button><button class="btn btn-light" style="width:100%;margin-bottom:9px" onclick="exportCSV()">↓ Export scoreboard CSV</button><button class="btn btn-light" style="width:100%" onclick="go('integrations')">↗ External integrations</button></div><div class="panel"><h3 style="margin-bottom:14px">🎖 Achievement levels</h3>${[['BRONZE','0–249','level-bronze'],['SILVER','250–599','level-silver'],['GOLD','600–999','level-gold'],['PLATINUM','1,000–1,499','level-platinum'],['KING','1,500+','level-king']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span class="level-tag ${x[2]}">${x[0]}</span><small style="color:var(--muted)">${x[1]} points</small></div>`).join('')}</div></div></div>`;}
-function leaderboardView(){return `<div class="welcome"><div><h1>🏆 LughatiX Global Ranking</h1><p lang="ar" dir="rtl" style="text-align:left">لَوْحَةُ الْمُتَصَدِّرِينَ</p></div><div class="global-actions"><button class="btn btn-light" onclick="refreshGlobalRanking()">↻ Refresh</button><button class="btn btn-primary" onclick="exportCSV()">↓ Export page CSV</button></div></div><div class="global-summary"><div class="global-metric"><small>Registered students</small><strong id="globalStudentTotal">${globalSummary?globalSummary.total.toLocaleString():'—'}</strong></div>${current.role==='student'?'<div class="global-metric"><small>Your global position</small><strong id="globalOwnPosition">—</strong><button id="globalJumpOwn" class="btn btn-light btn-small" onclick="jumpToOwnGlobalRank()" disabled>Find my rank →</button></div>':''}</div><div class="panel global-panel"><div class="panel-head"><div><h3>Global leaderboard</h3><small>100 students per page · Rankings based on total points</small></div></div><label class="field global-search"><span>Search student name or code</span><input id="globalRankSearch" type="search" maxlength="100" value="${esc(globalRankState.search)}" placeholder="Search name or student code..." oninput="globalRankingSearch(this.value)"></label><p id="globalRankStatus" class="sub" role="status">Loading ranking…</p><div id="globalRankResults"><p class="sub">Loading rankings…</p></div></div>`;}
+function studentDashboard(){let r=rank(current.score),n=nextRank(current.score),pct=r[0]==='KING'?100:Math.min(100,current.score/n.next*100);return `<div class="welcome"><div><h1>${greeting()}, ${esc(current.name.split(' ')[0])}! 👋</h1><p>Ready to make progress in Arabic today?</p></div><span class="pill">✦ LEARNING ARENA</span></div><div class="stats">${stat('LEARNING WALLET',LXLegendary.walletPlaceholder(true),'✦ Your learning balance')}${stat('GAMES PLAYED',current.games,'↗ Keep practising')}${stat('CURRENT LEVEL',r[0],r[2]+' Achievement rank')}${stat('GLOBAL POSITION',globalSummary?.ownRank?'#'+globalSummary.ownRank.toLocaleString():'—','🏆 Global ranking')}</div><div class="grid-two"><div><div class="panel level-card"><span class="rank">${r[2]} ${r[0]} LEVEL</span><h2>${r[0]==='KING'?'You rule the arena!':'Keep climbing!'}</h2><p>${n.label}. Every correct exercise answer earns Dirham.</p><div class="progress"><span style="width:${pct}%"></span></div><div class="level-meta"><span>${current.score} normal points</span><span>${n.next} normal points</span></div></div><div class="panel"><div class="panel-head"><h3>🎮 Choose a game</h3><small>Earn up to 100 Dirham per round</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>🏆 Top learners</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">View all</button></div>${leaderboard(5)}</div><div class="panel"><div class="panel-head"><h3>🔗 Learning tools</h3></div>${links()}</div></div></div>`;}
+function teacherDashboard(){let ss=students(),avg=Math.round(ss.reduce((a,s)=>a+s.score,0)/(ss.length||1)),king=ss.filter(s=>rank(s.normalScore??s.score)[0]==='KING').length;return `<div class="welcome"><div><h1>Teacher Dashboard 👋</h1><p>Monitor progress, manage learners and launch Arabic challenges.</p></div><span class="pill">ADMIN CONTROL CENTRE</span></div><div class="stats">${stat('REGISTERED STUDENTS',globalSummary?globalSummary.total.toLocaleString():'—','● Global student count')}${stat('AVERAGE NORMAL POINTS',avg,'↗ Exercise + notes, loaded roster')}${stat('GAMES COMPLETED',ss.reduce((a,s)=>a+s.games,0),'✦ Loaded roster')}${stat('KING ACHIEVERS',king,'♛ Loaded roster')}</div><div class="grid-two"><div><div class="panel"><div class="panel-head"><h3>🏆 Live scoreboard</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">Full scoreboard</button></div>${leaderboard(7)}</div><div class="panel"><div class="panel-head"><h3>🎮 Learning games</h3><small>Built-in activities</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>⚡ Quick actions</h3></div><button class="btn btn-primary" style="width:100%;margin-bottom:9px" onclick="go('students')">♙ View / refresh students</button><button class="btn btn-light" style="width:100%;margin-bottom:9px" onclick="exportCSV()">↓ Export scoreboard CSV</button><button class="btn btn-light" style="width:100%" onclick="go('integrations')">↗ External integrations</button></div><div class="panel"><h3 style="margin-bottom:14px">🎖 Achievement levels</h3>${[['BRONZE','0–249','level-bronze'],['SILVER','250–599','level-silver'],['GOLD','600–999','level-gold'],['PLATINUM','1,000–1,499','level-platinum'],['KING','1,500+','level-king']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span class="level-tag ${x[2]}">${x[0]}</span><small style="color:var(--muted)">${x[1]} normal points</small></div>`).join('')}</div></div></div>`;}
+function leaderboardView(){return `<div class="welcome"><div><h1>🏆 LughatiX Global Ranking</h1><p lang="ar" dir="rtl" style="text-align:left">لَوْحَةُ الْمُتَصَدِّرِينَ</p></div><div class="global-actions"><button class="btn btn-light" onclick="refreshGlobalRanking()">↻ Refresh</button><button class="btn btn-primary" onclick="exportCSV()">↓ Export page CSV</button></div></div><div class="global-summary"><div class="global-metric"><small>Registered students</small><strong id="globalStudentTotal">${globalSummary?globalSummary.total.toLocaleString():'—'}</strong></div>${current.role==='student'?'<div class="global-metric"><small>Your global position</small><strong id="globalOwnPosition">—</strong><button id="globalJumpOwn" class="btn btn-light btn-small" onclick="jumpToOwnGlobalRank()" disabled>Find my rank →</button></div>':''}</div><div class="panel global-panel"><div class="panel-head"><div><h3>Global leaderboard</h3><small>100 students per page · Overall: Dinar × 100 + Dirham × 10 + Fulus</small></div></div>${LXLegendary.tabs()}<label class="field global-search"><span>Search student name or code</span><input id="globalRankSearch" type="search" maxlength="100" value="${esc(globalRankState.search)}" placeholder="Search name or student code..." oninput="globalRankingSearch(this.value)"></label><p id="globalRankStatus" class="sub" role="status">Loading ranking…</p><div id="globalRankResults"><p class="sub">Loading rankings…</p></div></div>`;}
 
 async function refreshStudentDirectory(){const result=await loadStudents();if(result.error){toast('Unable to refresh student records. Apply the teacher_list_students SQL migration and check teacher permissions.');return;}render();toast('Student directory refreshed.');}
 function studentsView(){
     const rows=students();
-    return `<div class="welcome"><div><h1>♙ Manage Students</h1><p>Student records and performance loaded through a teacher-authorised Supabase function.</p></div><button class="btn btn-light" onclick="refreshStudentDirectory()">↻ Refresh</button></div>
+    return `<div class="welcome"><div><h1 lang="ar" dir="rtl">إَدَارَةُ الطُّلَّابِ</h1><p>Student records and performance loaded through a teacher-authorised Supabase function.</p></div><button class="btn btn-light" onclick="refreshStudentDirectory()">↻ Refresh</button></div>
     <div class="notice">Teacher access is checked on the database server. You can edit student names/codes and activate or deactivate access. Account creation, password resets and permanent Auth-user deletion require a trusted server-side admin service; no service-role key is exposed in this browser.</div>
     <div class="panel">
       <div class="panel-head"><h3>Registered students</h3><small>${rows.length} student profiles</small></div>
       <label class="field"><span>Search by student name or code</span><input id="studentSearch" type="search" placeholder="Type a name or student code..." oninput="filterStudentDirectory()"></label>
       <div id="studentDirectoryTable">${studentDirectoryTable(rows)}</div>
     </div>
-    <div class="panel" id="studentPerformanceReport"><div class="panel-head"><h3>Student performance report</h3></div><p class="sub">Select “View report” beside a student to inspect their saved game history.</p></div>`;
+    <div class="panel" id="lxTeacherBadgeDetails"><h3>Student badges</h3><p class="sub">Choose Badges beside a student.</p></div><div class="panel" id="studentPerformanceReport"><div class="panel-head"><h3>Student performance report</h3></div><p class="sub">Select “View report” beside a student to inspect their saved game history.</p></div>`;
 }
 function studentDirectoryTable(rows){
-    return rows.length?`<div class="table-wrap"><table><thead><tr><th>Student code</th><th>Name</th><th>Points</th><th>Games played</th><th>Achievement</th><th>Account</th><th>Actions</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${esc(s.studentCode||'—')}</td><td><b>${esc(s.name)}</b></td><td><b>${s.score.toLocaleString()}</b></td><td>${s.games}</td><td><span class="level-tag ${rank(s.score)[1]}">${rank(s.score)[0]}</span></td><td><span class="level-tag ${s.active?'level-gold':'level-bronze'}">${s.active?'ACTIVE':'INACTIVE'}</span></td><td><button class="btn btn-light" onclick="editStudentProfile('${esc(s.id)}')">Edit</button> <button class="btn btn-light" onclick="toggleStudentActive('${esc(s.id)}')">${s.active?'Deactivate':'Activate'}</button> <button class="btn btn-light" onclick="showStudentPerformance('${esc(s.id)}')">Report</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">No matching student records were found, or the teacher roster endpoint has not been installed. Apply the Fasa 4 SQL migration and refresh.</p>';
+    return rows.length?`<div class="table-wrap"><table><thead><tr><th>Student code</th><th>Name</th><th>Dinar · Dirham · Fulus</th><th>Games played</th><th>Achievement</th><th>Online status</th><th>Progress today</th><th>Account access</th><th>Actions</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${esc(s.studentCode||'—')}</td><td><b>${esc(s.name)}</b>${LXProfile.nickname(s.id)?'<br><small>'+esc(LXProfile.nickname(s.id))+'</small>':''}</td><td>${LXLegendary.walletFor(s,true)}</td><td>${s.games}</td><td><span class="level-tag ${rank(s.normalScore??s.score)[1]}">${rank(s.normalScore??s.score)[0]}</span></td><td>${LXProfile.onlineCell(s.id)}</td><td>${LXLegendary.teacherStats(s.id)}<br><button class="btn btn-light btn-small" onclick="LXLegendary.teacherBadges('${esc(s.id)}')">Badges</button></td><td><span class="level-tag ${s.active?'level-gold':'level-bronze'}">${s.active?'ACTIVE':'INACTIVE'}</span></td><td><button class="btn btn-light" onclick="editStudentProfile('${esc(s.id)}')">Edit</button> <button class="btn btn-light" onclick="toggleStudentActive('${esc(s.id)}')">${s.active?'Deactivate':'Activate'}</button> <button class="btn btn-light" onclick="showStudentPerformance('${esc(s.id)}')">Report</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">No matching student records were found, or the teacher roster endpoint has not been installed. Apply the Fasa 4 SQL migration and refresh.</p>';
 }
 async function editStudentProfile(studentId){
     if(current?.role!=='teacher'){toast('Teacher permission required.');return;}
@@ -1317,9 +1315,9 @@ async function showStudentPerformance(studentId){
     const byGame={vocab:0,pronoun:0,verb:0};
     records.forEach(r=>{if(Object.prototype.hasOwnProperty.call(byGame,r.game_type))byGame[r.game_type]++;});
     target.innerHTML=`<div class="panel-head"><div><h3>Performance report: ${esc(student.name)}</h3><small>${esc(student.studentCode||'')} · Last ${records.length} recorded games</small></div><button class="btn btn-light" onclick="exportStudentReport('${esc(student.id)}')">↓ Export CSV</button></div>
-      <div class="stats">${stat('Current total points',student.score.toLocaleString(),'All-time profile total')}${stat('Games in history',records.length,'Most recent 100 records')}${stat('Average points',average,'Per recorded game')}</div>
+      <div class="stats">${stat('Learning wallet',LXLegendary.walletFor(student,true),'Lifetime balances')}${stat('Games in history',records.length,'Most recent 100 records')}${stat('Average Dirham',average,'Per recorded exercise game')}</div>
       <div class="notice">Game breakdown: Vocabulary ${byGame.vocab} · Pronoun ${byGame.pronoun} · Verb ${byGame.verb}. The report shows the latest 100 saved game records.</div>
-      ${records.length?`<div class="table-wrap"><table><thead><tr><th>Date & time</th><th>Game</th><th>Points</th></tr></thead><tbody>${records.map(r=>`<tr><td>${esc(new Date(r.played_at).toLocaleString())}</td><td>${esc(({vocab:'Vocabulary',pronoun:'Pronoun Quest',verb:'Verb Challenge'})[r.game_type]||r.game_type)}</td><td><b>${Number(r.points)||0}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">No saved game history is available for this student yet.</p>'}`;
+      ${records.length?`<div class="table-wrap"><table><thead><tr><th>Date & time</th><th>Game</th><th>Dirham</th></tr></thead><tbody>${records.map(r=>`<tr><td>${esc(new Date(r.played_at).toLocaleString())}</td><td>${esc(({vocab:'Vocabulary',pronoun:'Pronoun Quest',verb:'Verb Challenge'})[r.game_type]||r.game_type)}</td><td><b>${Number(r.points)||0}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">No saved game history is available for this student yet.</p>'}`;
     target.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function exportStudentReport(studentId){
@@ -1327,7 +1325,7 @@ async function exportStudentReport(studentId){
     const {data,error}=await supabaseClient.rpc('teacher_student_score_history',{p_student_id:studentId,p_limit:100});
     if(error){toast('Unable to export student report.');return;}
     const student=students().find(s=>s.id===studentId);
-    const rows=[['Date & time','Student','Game','Points'],...(data||[]).map(r=>[new Date(r.played_at).toISOString(),student?.name||'',r.game_type,r.points])];
+    const rows=[['Date & time','Student','Game','Dirham'],...(data||[]).map(r=>[new Date(r.played_at).toISOString(),student?.name||'',r.game_type,r.points])];
     const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
     const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='LughatiX_Student_Performance.csv';a.click();URL.revokeObjectURL(url);toast('Student report exported.');
@@ -1381,10 +1379,10 @@ function integrationView(){
 function gamesView(){
     return `<div class="welcome">
         <div>
-            <h1>🎮 Arabic Game Zone</h1>
+            <h1 lang="ar" dir="rtl">التَّمْرِينَاتُ</h1>
             <p>Choose a challenge, answer correctly and collect points.</p>
         </div>
-        <span class="pill">+10 POINTS / CORRECT ANSWER</span>
+        <span class="pill">+10 DIRHAM / CORRECT ANSWER</span>
     </div>
 
     <div class="panel" style="margin-bottom:20px">
@@ -1434,7 +1432,7 @@ const welcomeAudio = document.getElementById('welcomeSongAudio');
 let welcomeWanted = false, welcomeReady = false, welcomeMessage = '', welcomeAttempt = 0;
 let welcomeVolume = 30;
 function welcomeAllowed(){
-    return current?.role === 'student' && activeView !== 'games' &&
+    return current?.role === 'student' && !['games','tournament'].includes(activeView) &&
         !(activeView === 'notes' && notesMode === 'video');
 }
 function updateWelcomeSong(){
@@ -1772,7 +1770,7 @@ function startGame(type, level="All") {
     const eligible = questions[type].filter(q => level === 'All' || q.level === level);
     const selected = eligible.slice().sort(() => Math.random() - 0.5).slice(0, 10);
     if (!selected.length) { toast('No questions available for this difficulty.'); return; }
-    quizState = { type, level, questions: selected, index: 0, score: 0, done: false };
+    quizState = { type, level, questions: selected, index: 0, score: 0, done: false, roundId:LXProfile.roundId() };
 
 if (type === 'vocab' && musicEnabled) {
     startBackgroundMusic();
@@ -1821,7 +1819,7 @@ function showQuestion() {
 
         <div class="sub" style="text-align:center">
             QUESTION ${quizState.index + 1} OF ${qset.length}
-            · ${quizState.score} POINTS EARNED
+            · ${quizState.score} DIRHAM EARNED
         </div>
 
         <div class="sub" style="text-align:center;margin-top:8px">${esc(q.topic)} · ${esc(q.level)} · ${esc(q.id)}</div>
@@ -1894,6 +1892,7 @@ function answer(i) {
 
     if (i >= 0) {
         isCorrect = quizState.displayAnswers[i].correct;
+        LXLegendary.attempt(quizState.roundId,quizState.index,quizState.type==='vocab'?'vocab':'grammar',isCorrect);
     }
 
     buttons.forEach((button, index) => {
@@ -1921,7 +1920,7 @@ function answer(i) {
                     🏆
                 </div>
                 <div style="color:#22c55e;font-size:24px;font-weight:900">
-                    CORRECT! +10 POINTS
+                    CORRECT! +10 DIRHAM
                 </div>
                 <div style="color:white">Excellent work!</div>
             </div>
@@ -1969,13 +1968,16 @@ async function finishGame() {
     document.getElementById('gameArea').innerHTML =
         '<div style="text-align:center;padding:22px">Saving your score...</div>';
 
-    const { data, error } = await supabaseClient.rpc(
-        'submit_game_score',
-        {
-            p_game_type: gameType,
-            p_points: points
-        }
-    );
+    const round=quizState;
+    await LXLegendary.flush();
+    const { data, error } = current?.role==='student'
+      ? await LXProfile.exercise(round.roundId,gameType,points,round.questions.length)
+      : {data:null,error:null};
+    if(quizState!==round||activeView!=='games')return;
+    if(current?.role==='teacher'){
+      document.getElementById('gameArea').innerHTML=`<h2>Challenge completed!</h2><p>Teacher preview · ${points} Dirham · No score saved.</p><button class="btn btn-light" onclick="go('arabic-games')">Back</button>`;
+      return;
+    }
 
     if (error) {
         console.error('Score saving error:', error);
@@ -1994,6 +1996,7 @@ async function finishGame() {
         return;
     }
     current.score = Number(updatedProfile.total_points) || 0;
+    LXLegendary.refresh();
     current.games = Number(updatedProfile.games_played) || 0;
 
     // Refresh only the data source permitted for the signed-in role.
@@ -2011,8 +2014,8 @@ async function finishGame() {
             <div style="font-size:48px">🏆</div>
             <h2>Challenge completed!</h2>
             <p class="sub">
-                You earned <b style="color:var(--green)">${points} points</b>
-                and now have ${current.score} total points.
+                You earned <b style="color:var(--green)">${points} Dirham</b>
+                and now have ${LXLegendary.walletPlaceholder(true)} total balance.
             </p>
             <span class="level-tag ${r[1]}">${r[0]} LEVEL</span>
             <br>
@@ -2025,7 +2028,7 @@ async function finishGame() {
 
     toast('Your score has been saved to Supabase!');
 }
-function exportCSV(){const page=activeView==='leaderboard';if(page&&(!globalRankState.result||globalRankState.busy)){toast('Please wait for the ranking page to load.');return;}if(!page&&current?.role==='student'){go('leaderboard');toast('Select the ranking page and export its CSV.');return;}const list=page?globalRankState.result.rows:students();let rows=[['Global Rank','Student Code','Name','Points','Games Played','Level'],...list.map(s=>[s.globalRank||'',s.studentCode||'',s.name,s.score,s.games,rank(s.score)[0]])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@\-]/,m=>"'"+m).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=page?'LughatiX_Ranking_Page_'+globalRankState.page+'.csv':'LughatiX_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
+function exportCSV(){const page=activeView==='leaderboard';if(page&&document.getElementById('lxExtraRanking')?.dataset.kind&&document.getElementById('lxExtraRanking').dataset.kind!=='overall'){toast('Select Overall to export its current ranking page.');return;}if(page&&(!globalRankState.result||globalRankState.busy)){toast('Please wait for the ranking page to load.');return;}if(!page&&current?.role==='student'){go('leaderboard');toast('Select the ranking page and export its CSV.');return;}const list=page?globalRankState.result.rows:students();let rows=[['Global Rank','Student Code','Name','Weighted score','Games Played','Level','Dinar','Dirham','Fulus'],...list.map(s=>[s.globalRank||'',s.studentCode||'',s.name,LXLegendary.rowWallet(s)?.weighted_score??"",s.games,rank(s.normalScore??s.score)[0],...["dinar","dirham","fulus"].map(k=>LXLegendary.rowWallet(s)?.[k]??"")])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@\-]/,m=>"'"+m).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=page?'LughatiX_Ranking_Page_'+globalRankState.page+'.csv':'LughatiX_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(msg){let t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
 
@@ -2413,9 +2416,9 @@ restoreSupabaseSession();
 </script>
 
 <script src="mufradat-bank.js"></script>
-<script src="mufradat-game.js"></script>
-<script src="lughatix-tournament-report.js?v=2"></script>
-<script src="lughatix-tournament.js?v=6"></script>
+<script src="mufradat-game.js?v=3"></script>
+<script src="lughatix-tournament-report.js?v=4"></script>
+<script src="lughatix-tournament.js?v=8"></script>
 
 <script id="lughatix-arabic-heading-detection">
 (function(){

@@ -2,6 +2,7 @@
 "use strict";
 const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
+const wallet=n=>window.LXLegendary?window.LXLegendary.tournamentWallet(n):E(n)+" Dinar";
 const shuffle=input=>{const a=[...input];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 let poll=null,clock=null,state=null,sequence=0,loading=false,working=false,offset=0,renderKey="",seenMatch=false,notice="",sessionId=null,submittedKey="",joinPin="",joinError="";
 const onPage=()=>Boolean(current&&activeView==="tournament"&&$("lxTournamentRoot"));
@@ -108,7 +109,7 @@ let draft={key:"",text:"",matches:[],letters:[]};
 let historyOpen=false,historyLoading=false,historyRows=[],historyMore=false,exportBusy=false,historyMessage="";
 const keyboard=[..."ء أ إ آ ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي ى ة ؤ ئ َ ُ ِ ّ ْ ً ٌ ٍ".split(" ")," "];
 const statusNames={none:"No tournament",lobby:"Lobby open",countdown:"Starting soon",running:"In progress",results:"Final results"};
-function view(){return '<div class="welcome"><div><h1 lang="ar" dir="rtl">بُطُولَةُ الْمُفْرَدَاتِ</h1><p>Mufradat Tournament · Live competition</p></div><span class="pill">Separate tournament points</span></div>'+(isTeacher()?'<div class="lx-tourney-history-toolbar"><button class="btn btn-light" onclick="LughatiTournament.toggleHistory()">📊 Tournament History &amp; Excel</button></div><section id="lxTournamentHistory" class="lx-tourney-history" hidden></section>': '<div class="lx-tourney-sound-toolbar"><button type="button" id="lxTournamentSound" class="btn btn-light" aria-pressed="false" onclick="LughatiTournament.toggleTournamentSound()">🔊 Enable sound</button></div>')+'<div id="lxTournamentRoot" class="lx-tournament"><div class="panel">Loading tournament…</div></div>';}
+function view(){return '<div class="welcome"><div><h1 lang="ar" dir="rtl">بُطُولَةُ الْمُفْرَدَاتِ</h1><p>Mufradat Tournament · Live competition</p></div><span class="pill">Separate tournament wallet</span></div>'+(isTeacher()?'<div class="lx-tourney-history-toolbar"><button class="btn btn-light" onclick="LughatiTournament.toggleHistory()">📊 Tournament History &amp; Excel</button></div><section id="lxTournamentHistory" class="lx-tourney-history" hidden></section>': '<div class="lx-tourney-sound-toolbar"><button type="button" id="lxTournamentSound" class="btn btn-light" aria-pressed="false" onclick="LughatiTournament.toggleTournamentSound()">🔊 Enable sound</button></div>')+'<div id="lxTournamentRoot" class="lx-tournament"><div class="panel">Loading tournament…</div></div>';}
 function stop(){
  sequence++;clearInterval(poll);clearInterval(clock);poll=clock=null;state=null;loading=working=false;renderKey="";submittedKey="";joinPin="";joinError="";draft={key:"",text:"",matches:[],letters:[]};historyOpen=false;historyLoading=false;historyRows=[];historyMore=false;exportBusy=false;historyMessage="";localFeedback=null;playedFeedbackKey="";lastBoundaryRefresh=0;stopCues();resetCueState();tourneyAudio=null;
 }
@@ -130,7 +131,7 @@ async function refresh(){
   if(token!==sequence||!onPage()||working)return;
   if(error)throw error;
   if(!data||typeof data!=="object")throw new Error("Invalid tournament response");
-  if(state?.id&&data.phase==="none"){seenMatch=true;notice="Tournament ended. All tournament points have been reset to 0.";}
+  if(state?.id&&data.phase==="none"){window.LXLegendary.refresh();seenMatch=true;notice="Tournament ended. Current tournament Dinar reset to 0; lifetime Dinar remains archived.";}
   if(data.id)seenMatch=true;
   if(state?.id!==data.id){joinPin="";joinError="";localFeedback=null;playedFeedbackKey="";stopCues();resetCueState();}
   if(data.feedback&&localFeedback?.key===data.id+":"+data.index) localFeedback=null;
@@ -159,26 +160,26 @@ function noMatch(){
  '<form id="lxTournamentForm" onsubmit="event.preventDefault();LughatiTournament.create()"><label>Competition name<input id="lxTournamentTitle" maxlength="80" value="Mufradat Tournament" required></label><div class="lx-tourney-form-grid"><label>Chapter<select id="lxTournamentChapter" onchange="LughatiTournament.settingsChanged()">'+chapterOptions()+'</select></label>'+
  '<label>Difficulty level<select id="lxTournamentLevel" onchange="LughatiTournament.settingsChanged()"><option value="all">All levels</option><option value="easy">Beginner</option><option value="medium">Intermediate</option><option value="hard">Advanced</option></select></label><label>Question type<select id="lxTournamentType" onchange="LughatiTournament.settingsChanged()">'+typeOptions("all")+'</select></label>'+
  '<label>Number of questions (1 – 500)<input id="lxTournamentCount" type="number" inputmode="numeric" min="1" max="500" step="1" required value="10" oninput="LughatiTournament.settingsChanged()"><small id="lxTournamentAvailable" class="lx-tourney-small"></small></label><label>Time per question<select id="lxTournamentSeconds" onchange="LughatiTournament.settingsChanged()"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option></select></label></div>'+
- '<label>6-digit tournament PIN<div class="lx-tourney-pin-inputrow"><input id="lxTournamentPin" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" minlength="6" value="'+randomPin()+'" required aria-label="Six-digit tournament PIN"><button class="btn btn-light" type="button" onclick="LughatiTournament.generatePin()">Generate new PIN</button></div></label><p class="lx-tourney-small">Share this code only with participants. You can change all six digits before opening the lobby.</p><button class="btn btn-primary" type="submit">Open tournament lobby →</button></form><p class="lx-tourney-small">+10 for each correct answer, plus a speed bonus. Fastest correct answer earns a bonus equal to the number of participants; next correct answer earns one less. Incorrect answers receive 0. Closing the tournament clears only tournament points. Permanent points remain unchanged.</p></div>':
- '<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">🏆</div><h2>'+ (seenMatch?"Tournament closed":"Waiting for a tournament") +'</h2><p>'+E(notice||"Your teacher will open the tournament lobby. Leave this page open to see it automatically.")+'</p><div class="lx-tourney-score">0 <small>tournament points</small></div><button class="btn btn-light" onclick="LughatiTournament.refresh()">Check now</button></div>';
+ '<label>6-digit tournament PIN<div class="lx-tourney-pin-inputrow"><input id="lxTournamentPin" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" minlength="6" value="'+randomPin()+'" required aria-label="Six-digit tournament PIN"><button class="btn btn-light" type="button" onclick="LughatiTournament.generatePin()">Generate new PIN</button></div></label><p class="lx-tourney-small">Share this code only with participants. You can change all six digits before opening the lobby.</p><button class="btn btn-primary" type="submit">Open tournament lobby →</button></form><p class="lx-tourney-small">+10 Dinar for each correct answer, plus a speed bonus. Fastest correct answer earns a bonus equal to the number of participants; next correct answer earns one less. Incorrect answers receive 0. Closing the tournament clears only tournament balance. Lifetime Dinar is archived; Dirham and Fulus remain unchanged.</p></div>':
+ '<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">🏆</div><h2>'+ (seenMatch?"Tournament closed":"Waiting for a tournament") +'</h2><p>'+E(notice||"Your teacher will open the tournament lobby. Leave this page open to see it automatically.")+'</p><div class="lx-tourney-score">'+wallet(0)+'</div><button class="btn btn-light" onclick="LughatiTournament.refresh()">Check now</button></div>';
 }
 function board(s){
  const rows=Array.isArray(s.leaderboard)?s.leaderboard:[];
  return '<div class="panel lx-tourney-board"><div class="lx-tourney-board-head"><h3>'+ (isTeacher()?"Live student progress":"Tournament leaderboard") +'</h3><span class="pill">'+E(s.participants)+' participants</span></div>'+
- (rows.length?'<div class="lx-tourney-scroll"><table><thead><tr><th>Rank</th><th>Student</th><th>Answered</th><th>Speed bonus</th><th>Points</th></tr></thead><tbody>'+rows.map(r=>{
+ (rows.length?'<div class="lx-tourney-scroll"><table><thead><tr><th>Rank</th><th>Student</th><th>Answered</th><th>Speed bonus (Dinar)</th><th>Dinar</th></tr></thead><tbody>'+rows.map(r=>{
    const ratio=Math.max(0,Math.min(100,Number(r.answered)*100/Number(s.total||1)));
-   return '<tr class="'+(r.is_me?'lx-tourney-me':'')+'"><td>'+E(r.position)+'</td><td><strong>'+E(r.name)+'</strong>'+(r.is_me?' <small>(You)</small>':'')+'</td><td><div class="lx-tourney-progress"><i style="width:'+ratio+'%"></i></div><small>'+E(r.answered)+' / '+E(s.total)+'</small></td><td>+'+E(r.speed_bonus||0)+'</td><td><strong class="lx-tourney-points">'+E(r.points)+'</strong></td></tr>';
+   return '<tr class="'+(r.is_me?'lx-tourney-me':'')+'"><td>'+E(r.position)+'</td><td><strong>'+E(r.name)+'</strong>'+(r.is_me?' <small>(You)</small>':'')+'</td><td><div class="lx-tourney-progress"><i style="width:'+ratio+'%"></i></div><small>'+E(r.answered)+' / '+E(s.total)+'</small></td><td>+'+E(r.speed_bonus||0)+'</td><td>'+wallet(r.points)+'</td></tr>';
  }).join("")+'</tbody></table></div>':'<p>No participants yet.</p>')+'</div>';
 }
 function matchView(s){
- const title='<div class="panel lx-tourney-header"><div class="lx-tourney-header-top"><span class="lx-tourney-status status-'+E(s.phase)+'">'+E(statusNames[s.phase]||s.phase)+'</span><span id="lxTourneyConnection" class="lx-tourney-small">Live · refreshes every few seconds</span></div><h2>'+E(s.title)+'</h2><p class="lx-tourney-small">'+E(LEVELS[s.difficulty]||"All levels")+' · '+E(TYPES[s.question_type]?.[1]||"All question types")+'</p><div class="lx-tourney-metrics"><div><small>Questions</small><strong>'+E(s.total)+'</strong></div><div><small>Seconds / question</small><strong>'+E(s.seconds)+'</strong></div><div><small>Players</small><strong>'+E(s.participants)+'</strong></div>'+(!isTeacher()?'<div><small>My tournament points</small><strong>'+E(s.my_points||0)+'</strong></div>':'')+'</div>'+
+ const title='<div class="panel lx-tourney-header"><div class="lx-tourney-header-top"><span class="lx-tourney-status status-'+E(s.phase)+'">'+E(statusNames[s.phase]||s.phase)+'</span><span id="lxTourneyConnection" class="lx-tourney-small">Live · refreshes every few seconds</span></div><h2>'+E(s.title)+'</h2><p class="lx-tourney-small">'+E(LEVELS[s.difficulty]||"All levels")+' · '+E(TYPES[s.question_type]?.[1]||"All question types")+'</p><div class="lx-tourney-metrics"><div><small>Questions</small><strong>'+E(s.total)+'</strong></div><div><small>Seconds / question</small><strong>'+E(s.seconds)+'</strong></div><div><small>Players</small><strong>'+E(s.participants)+'</strong></div>'+(!isTeacher()?'<div><small>My tournament wallet</small>'+wallet(s.my_points||0)+'</div>':'')+'</div>'+
  '<div class="lx-tourney-timer" id="lxTourneyTimer" aria-live="polite"></div><div class="lx-tourney-progress lx-tourney-time-track"><i id="lxTourneyTimeBar"></i></div></div>';
  let ctrl="";
  if(isTeacher()){
   if(s.owner){
-   ctrl='<div class="panel lx-tourney-controls"><h3>Host controls</h3>'+(s.pin?'<div class="lx-tourney-pin-card"><small>TOURNAMENT PIN · Share with students</small><strong dir="ltr">'+E(s.pin)+'</strong></div>':'')+'<p>'+E(s.phase==="lobby"?"Share the six-digit PIN and Tournament page with students. Start when your participants are ready.":s.phase==="results"?"Time is up. Review the final ranking, then end the tournament to archive the report and reset every participant’s tournament points.":"You can monitor progress as the questions advance together.")+'</p><div class="lx-tourney-actions">'+
+   ctrl='<div class="panel lx-tourney-controls"><h3>Host controls</h3>'+(s.pin?'<div class="lx-tourney-pin-card"><small>TOURNAMENT PIN · Share with students</small><strong dir="ltr">'+E(s.pin)+'</strong></div>':'')+'<p>'+E(s.phase==="lobby"?"Share the six-digit PIN and Tournament page with students. Start when your participants are ready.":s.phase==="results"?"Time is up. Review the final ranking, then end the tournament to archive the report and reset every participant’s tournament balance.":"You can monitor progress as the questions advance together.")+'</p><div class="lx-tourney-actions">'+
    (s.phase==="lobby"?'<button class="btn btn-primary" onclick="LughatiTournament.startMatch()" '+(s.participants<1?'disabled':'')+'>▶ Start tournament</button>':'')+
-   '<button class="btn lx-tourney-danger" onclick="LughatiTournament.closeMatch()">'+(s.phase==="lobby"?"Cancel lobby":"End & reset points")+'</button></div></div>';
+   '<button class="btn lx-tourney-danger" onclick="LughatiTournament.closeMatch()">'+(s.phase==="lobby"?"Cancel lobby":"End & reset balance")+'</button></div></div>';
   }else ctrl='<div class="panel"><p>Another teacher is hosting this tournament. Only the host can start or close it.</p></div>';
   ctrl+=board(s);
  }else if(!s.joined){
@@ -186,7 +187,7 @@ function matchView(s){
  }else if(s.phase==="lobby"||s.phase==="countdown"){
   ctrl='<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">✓</div><h2>'+ (s.phase==="countdown"?"Get ready!":"You have joined") +'</h2><p>Stay on this page. The quiz will start automatically.</p></div>'+board(s);
  }else if(s.phase==="results"){
-  ctrl='<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">🏆</div><h2>Time is up!</h2><div class="lx-tourney-score">'+E(s.my_points)+' <small>tournament points</small></div><p>Final results are available until your teacher ends and resets the tournament. Your permanent points are unchanged.</p></div>'+board(s);
+  ctrl='<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">🏆</div><h2>Time is up!</h2><div class="lx-tourney-score">'+wallet(s.my_points)+'</div><p>Final results are available until your teacher ends and resets the tournament. Your permanent balance are unchanged.</p></div>'+board(s);
  }else if(s.phase==="running"&&s.question){
   const q=s.question,key=s.id+":"+s.index,done=s.answered||submittedKey===key,fb=s.feedback||(localFeedback?.key===key?localFeedback.result:null);
   if(draft.key!==key)draft={key,text:"",matches:[],letters:[]};
@@ -216,7 +217,7 @@ function questionPicture(q){
 }
 function feedbackView(f){
  const correct=f.correct===true,bonus=Number(f.speed_bonus)||0,rank=Number(f.speed_rank)||0;
- return '<div role="status" aria-live="polite" class="lx-tourney-feedback '+(correct?'lx-feedback-correct':'lx-feedback-wrong')+'"><strong>'+ (correct?'✓ CORRECT! +'+E(f.points)+' POINTS':'✗ INCORRECT · 0 POINTS')+'</strong><span>'+(correct?'+10 correct answer'+(bonus?' · +'+E(bonus)+' speed bonus · Fastest correct #'+E(rank):''):'Keep trying!')+'</span><small>Wait for the next question.</small></div>';
+ return '<div role="status" aria-live="polite" class="lx-tourney-feedback '+(correct?'lx-feedback-correct':'lx-feedback-wrong')+'"><strong>'+ (correct?'✓ CORRECT! +'+E(f.points)+' DINAR':'✗ INCORRECT · 0 DINAR')+'</strong><span>'+(correct?'+10 correct answer'+(bonus?' · +'+E(bonus)+' speed bonus · Fastest correct #'+E(rank):''):'Keep trying!')+'</span><small>Wait for the next question.</small></div>';
 }
 function questionControls(q,done,fb){
  const disabled=done?" disabled":"",kind=q.kind||"mcq";
@@ -382,7 +383,7 @@ function renderHistory(){
  if(!historyAllowed())return;
  const el=$("lxTournamentHistory");el.hidden=!historyOpen;
  if(!historyOpen)return;
- el.innerHTML='<div class="panel lx-history-panel"><div class="lx-tourney-board-head"><div><h2>Tournament History</h2><p>Final results for tournaments you hosted. Historical points do not affect the normal scoreboard.</p></div><button class="btn btn-light" onclick="LughatiTournament.toggleHistory()">Hide</button></div><p id="lxTournamentHistoryMessage" class="lx-history-status" role="status">'+E(historyMessage|| (historyLoading?"Loading archived tournaments…":""))+'</p>'+
+ el.innerHTML='<div class="panel lx-history-panel"><div class="lx-tourney-board-head"><div><h2>Tournament History</h2><p>Final results for tournaments you hosted. Historical balances do not affect the normal scoreboard.</p></div><button class="btn btn-light" onclick="LughatiTournament.toggleHistory()">Hide</button></div><p id="lxTournamentHistoryMessage" class="lx-history-status" role="status">'+E(historyMessage|| (historyLoading?"Loading archived tournaments…":""))+'</p>'+
  (historyRows.length?'<div class="lx-tourney-scroll"><table class="lx-history-table"><thead><tr><th>Tournament</th><th>Closed (MYT)</th><th>Participants</th><th>Questions</th><th>Report</th></tr></thead><tbody>'+
  historyRows.map(r=>'<tr><td><b>'+E(r.title)+'</b><br><small>'+E(r.chapter===0?"All chapters":"Chapter "+r.chapter)+' · '+E(LEVELS[r.difficulty]||"All levels")+'</small></td><td>'+E(formatMYT(r.closed_at))+'</td><td>'+E(r.participants)+'</td><td>'+E(r.total)+'</td><td><button class="btn btn-primary" onclick="LughatiTournament.exportReport('+Number(r.id)+')" '+(exportBusy?'disabled':'')+'>⬇ Excel (.xlsx)</button></td></tr>').join("")+'</tbody></table></div>':
  '<p>'+(historyLoading?'Loading…':'No archived tournaments yet. End a tournament to save its report.')+'</p>')+
@@ -432,9 +433,9 @@ async function exportReport(id){
 }
 function closeMatch(){
  if(!state?.owner)return;
- if(!confirm("End this tournament? Results will be archived for Excel download, then all tournament points will reset to zero. Normal game points remain unchanged."))return;
- act("lx_tournament_close",{p_id:state.id},()=>{notice="Tournament ended. Report archived in Tournament History. Tournament points reset to 0.";seenMatch=true;if(historyOpen)loadHistory(true);});
+ if(!confirm("End this tournament? Results will be archived for Excel download, then all tournament balance will reset to zero. Normal game balance remain unchanged."))return;
+ act("lx_tournament_close",{p_id:state.id},()=>{notice="Tournament ended. Report archived in Tournament History. Tournament balance reset to 0.";seenMatch=true;if(historyOpen)loadHistory(true);});
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&onPage())refresh();});
-window.LughatiTournament={view,start,stop,refresh,create,join,startMatch,answer,closeMatch,generatePin,setJoinPin,settingsChanged,setText,setMatch,typeKey,pickLetter,submitSpecial,toggleHistory,loadHistory,exportReport,toggleTournamentSound};
+window.LughatiTournament={activityActive:()=>Boolean(canAnswer()&&state.joined&&!isTeacher()&&Date.now()+offset<Number(state.starts_ms)+(Number(state.index)+1)*Number(state.seconds)*1000),view,start,stop,refresh,create,join,startMatch,answer,closeMatch,generatePin,setJoinPin,settingsChanged,setText,setMatch,typeKey,pickLetter,submitSpecial,toggleHistory,loadHistory,exportReport,toggleTournamentSound};
 })();
