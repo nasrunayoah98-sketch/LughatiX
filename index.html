@@ -444,6 +444,7 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
 @media(prefers-reduced-motion:reduce){.world-clock-tile.prayer-alert .world-clock-digits{animation:none}}
 
 </style>
+<link rel="stylesheet" href="mufradat.css">
 </head>
 <body>
 <div class="cinematic-splash" aria-hidden="true"><img src="lughatix-cinematic.png" alt="" width="1254" height="1254"></div>
@@ -647,6 +648,7 @@ login(user);
 
 function login(u, playWelcome=true){current=u;window.syncLughatiPrayerSession?.();activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();beginWelcomeSong(playWelcome);}
 async function logout() {
+    window.LughatiMufradat?.leave(true); clearInterval(gameTimer); quizState=null;
     stopGlobalRanking(); resetGlobalRanking();
     endWelcomeSong();
     stopBackgroundMusic();
@@ -703,7 +705,7 @@ function buildNav() {
         </button>`;
 }
 
-function go(v){if(activeView==='games'&&v!=='games')stopBackgroundMusic();if(activeView==='leaderboard'&&v!=='leaderboard')stopGlobalRanking();activeView=v;buildNav();render();}
+function go(v){if(activeView==='games'){window.LughatiMufradat?.leave();clearInterval(gameTimer);quizState=null;stopBackgroundMusic();}if(activeView==='leaderboard'&&v!=='leaderboard')stopGlobalRanking();activeView=v;buildNav();render();}
 
 let leaderboardStudents = [];
 let globalSummary = null;
@@ -842,7 +844,7 @@ function leaderboard(limit = 8) {
     </div>`;
 }
 
-function gameCards(){return `<div class="games"><div class="game-card"><div class="game-icon">🧩</div><h3>المُفْرَدَاتُ وَالتَّرَاكِيبُ</h3><p>300 vocabulary questions from the complete Arabic question bank.</p><label class="field"><span>Difficulty</span><select id="level-vocab"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('vocab',document.getElementById('level-vocab').value)">Play now →</button></div><div class="game-card"><div class="game-icon">👤</div><h3>Pronoun Quest</h3><p>Practise independent and attached Arabic pronouns.</p><label class="field"><span>Difficulty</span><select id="level-pronoun"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('pronoun',document.getElementById('level-pronoun').value)">Play now →</button></div><div class="game-card"><div class="game-icon">⚡</div><h3>Grammar Challenge</h3><p>Questions across the other eight grammar topics.</p><label class="field"><span>Difficulty</span><select id="level-verb"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('verb',document.getElementById('level-verb').value)">Play now →</button></div></div>`;}
+function gameCards(){return `<div class="games"><div class="game-card"><div class="game-icon">🧩</div><h3>الْمُفْرَدَاتُ وَالتَّرَاكِيبُ</h3><p>Chapter 1 · 2,210 questions · 13 challenge types</p><button class="btn btn-primary" onclick="LughatiMufradat.open()">Choose level →</button></div><div class="game-card"><div class="game-icon">👤</div><h3>Pronoun Quest</h3><p>Practise independent and attached Arabic pronouns.</p><label class="field"><span>Difficulty</span><select id="level-pronoun"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('pronoun',document.getElementById('level-pronoun').value)">Play now →</button></div><div class="game-card"><div class="game-icon">⚡</div><h3>Grammar Challenge</h3><p>Questions across the other eight grammar topics.</p><label class="field"><span>Difficulty</span><select id="level-verb"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('verb',document.getElementById('level-verb').value)">Play now →</button></div></div>`;}
 function links(){return `<div class="quick-links"><a href="https://kahoot.com/" target="_blank" rel="noopener">🎯 &nbsp; Open Kahoot! <span style="margin-left:auto">↗</span></a><a href="https://sheets.google.com/" target="_blank" rel="noopener">📊 &nbsp; Google Sheets <span style="margin-left:auto">↗</span></a><a href="https://quizizz.com/" target="_blank" rel="noopener">📝 &nbsp; Quizizz <span style="margin-left:auto">↗</span></a><a href="https://wordwall.net/" target="_blank" rel="noopener">🎲 &nbsp; Wordwall <span style="margin-left:auto">↗</span></a></div>`;}
 
 function render() {
@@ -1519,6 +1521,7 @@ saveAudioSettings();
     }
     if(!musicEnabled){welcomeWanted=false;pauseWelcomeSong();}
     else updateWelcomeSong();
+    window.LughatiMufradat?.musicChanged();
 }
 
 // Kawalan kesan bunyi
@@ -1590,6 +1593,8 @@ function playEffect(type) {
 }
 
 function startGame(type, level="All") {
+    if(type==="vocab"&&window.LughatiMufradat)return LughatiMufradat.open(level);
+    window.LughatiMufradat?.leave();
     if (activeView !== 'games') {
         go('games');
         setTimeout(() => startGame(type, level), 30);
@@ -1781,7 +1786,9 @@ function answer(i) {
         playEffect('wrong');
     }
 
+    const answeredRound=quizState;
     setTimeout(() => {
+        if(quizState!==answeredRound||activeView!=='games')return;
         quizState.index++;
 
         if (quizState.index >= quizState.questions.length) {
@@ -2242,4 +2249,6 @@ restoreSupabaseSession();
 })();
 </script>
 
+<script src="mufradat-bank.js"></script>
+<script src="mufradat-game.js"></script>
 </body></html>
