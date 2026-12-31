@@ -96,3 +96,19 @@
 .lx-history-table small{color:#b5d3e3}
 .lx-history-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:620px){.lx-tourney-history-toolbar{justify-content:stretch}.lx-tourney-history-toolbar button{width:100%}}
+
+/* Server-confirmed answer feedback */
+.lx-tourney-feedback{display:grid;gap:6px;padding:16px 18px;margin:16px 0 4px;border-radius:15px;border:1px solid;text-align:center;animation:lxFeedbackIn .22s ease-out}
+.lx-tourney-feedback strong{font-size:clamp(19px,3vw,26px);font-weight:900}
+.lx-tourney-feedback span{font-size:15px;font-weight:700}
+.lx-tourney-feedback small{font-size:13px;opacity:.88}
+.lx-feedback-correct{color:#a7f3d0;background:#052e27;border-color:#34d399;box-shadow:0 0 18px #34d39933}
+.lx-feedback-wrong{color:#fecaca;background:#3b111a;border-color:#f87171;box-shadow:0 0 18px #f8717133}
+.lx-tourney-option.lx-option-correct:disabled{opacity:1!important;border-color:#34d399!important;background:#064e3b!important;color:#d1fae5!important}
+.lx-tourney-option.lx-option-wrong:disabled{opacity:1!important;border-color:#f87171!important;background:#571721!important;color:#fee2e2!important}
+@keyframes lxFeedbackIn{from{opacity:.25;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.lx-tourney-feedback{animation:none}}
+
+.lx-tourney-sound-toolbar{display:flex;justify-content:flex-end;margin:0 0 12px}
+.lx-tourney-sound-toolbar .btn{font-size:.92rem;white-space:normal}
+.lx-tourney-sound-toolbar .btn[aria-pressed="true"]{border-color:#34d399;color:#a7f3d0}

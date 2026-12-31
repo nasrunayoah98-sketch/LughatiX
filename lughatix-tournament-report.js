@@ -35,6 +35,7 @@ function prompt(q){
 function isoPlus(value,seconds){const epoch=Date.parse(value);return Number.isFinite(epoch)?new Date(epoch+seconds*1000).toISOString():null;}
 function sheets(report,answers){
  const {meta:m,players,questions}=report;
+ const speed=m.scoring_rule==="speed";
  const byPlayer=new Map();
  for(const a of answers){
   if(!byPlayer.has(a.player_id))byPlayer.set(a.player_id,new Map());
@@ -44,23 +45,23 @@ function sheets(report,answers){
   ["Tournament ID",m.id],["Tournament",m.title],["Chapter",m.chapter===0?"All chapters":m.chapter],["Difficulty",diff[m.difficulty]||m.difficulty],["Question type",labels[m.question_type]||m.question_type],
   ["Created at (MYT)",date(m.created_at)],["Shared scheduled start (MYT)",date(m.starts_at)],["Effective end of questions (MYT)",date(m.ended_at)],["Admin closed at (MYT)",date(m.closed_at)],["Question window (seconds)",Number(m.seconds)],
   ["Planned questions",Number(m.total)],["Opened questions",Number(m.opened)],["Actual participants",Number(m.participants)],["Submitted answers",Number(m.answer_count)],["Competition duration (seconds)",Number(m.answer_window_seconds)],
-  ["Maximum points per player",Number(m.total)*10],["Scoring","+10 per correct answer"],["Response time definition","Server answer receipt − scheduled question opening. Includes connection delay. Blank when no answer."],["Total response time","Sum of response times of submitted answers only; does not include skipped questions or lobby waiting."],["Accuracy","Correct ÷ answered; blank when no answers."],["Records","Historical tournament points; ordinary LughatiX points are not included or changed."],["Timezone","Malaysia (UTC+08:00)"]
+  ["Maximum points per player",Number(m.total)*(10+(speed?Number(m.participants):0))],["Scoring",speed?"+10 correct; speed bonus = participant count − correct-answer arrival rank + 1. Wrong or skipped = 0.":"+10 per correct answer (classic scoring)"],["Response time definition","Server acceptance time − scheduled question opening. Includes connection and server queue delay. Blank when no answer."],["Total response time","Sum of response times of submitted answers only; does not include skipped questions or lobby waiting."],["Accuracy","Correct ÷ answered; blank when no answers."],["Records","Historical tournament points; ordinary LughatiX points are not included or changed."],["Timezone","Malaysia (UTC+08:00)"]
  ];
- const rankingHeaders=["Rank","Student name","Student code","Joined (MYT)","First answer (MYT)","Last answer (MYT)","Opened questions","Answered","Correct","Incorrect","Not answered","Not opened","Points","Accuracy (%)","Total response seconds","Avg response seconds"];
- const detailsHeaders=["Rank","Student name","Student code","Question #","Category","Student answer","Correct answer","Status","Points","Question opened (MYT)","Answer received (MYT)","Response seconds"];
+ const rankingHeaders=["Rank","Student name","Student code","Joined (MYT)","First answer (MYT)","Last answer (MYT)","Opened questions","Answered","Correct","Incorrect","Not answered","Not opened","Base points","Speed bonus","Total points","Accuracy (%)","Total response seconds","Avg response seconds"];
+ const detailsHeaders=["Rank","Student name","Student code","Question #","Category","Student answer","Correct answer","Status","Base points","Speed rank (correct)","Speed bonus","Total points","Question opened (MYT)","Answer received (MYT)","Response seconds"];
  const questionHeaders=["Question #","Category","Prompt / Arabic / context","Choices / matching pairs / letters","Correct answer"];
  return [
   {name:"Tournament Info",headers:["Field","Value"],widths:[34,90],count:information.length,rows:function*(){yield*information;}},
-  {name:"Tournament Ranking",headers:rankingHeaders,widths:[10,30,18,25,25,25,19,13,12,13,16,16,12,16,22,21],count:players.length,rows:function*(){
-   for(const p of players)yield [Number(p.rank),p.student_name,p.student_code,date(p.joined_at),date(p.first_answer_at),date(p.last_answer_at),Number(m.opened),Number(p.answered),Number(p.correct_count),Number(p.wrong_count),Number(p.unanswered),Number(p.not_opened),Number(p.points),p.accuracy==null?null:Number(p.accuracy),Number(p.total_response_seconds),p.avg_response_seconds==null?null:Number(p.avg_response_seconds)];
+  {name:"Tournament Ranking",headers:rankingHeaders,widths:[10,30,18,25,25,25,19,13,12,13,16,16,15,15,15,16,22,21],count:players.length,rows:function*(){
+   for(const p of players)yield [Number(p.rank),p.student_name,p.student_code,date(p.joined_at),date(p.first_answer_at),date(p.last_answer_at),Number(m.opened),Number(p.answered),Number(p.correct_count),Number(p.wrong_count),Number(p.unanswered),Number(p.not_opened),Number(p.base_points??(Number(p.correct_count)*10)),Number(p.speed_bonus||0),Number(p.points),p.accuracy==null?null:Number(p.accuracy),Number(p.total_response_seconds),p.avg_response_seconds==null?null:Number(p.avg_response_seconds)];
   }},
-  {name:"Individual Answers",headers:detailsHeaders,widths:[10,30,18,13,23,48,48,18,12,25,25,19],count:players.length*questions.length,rows:function*(){
+  {name:"Individual Answers",headers:detailsHeaders,widths:[10,30,18,13,23,48,48,18,13,22,14,14,25,25,19],count:players.length*questions.length,rows:function*(){
    for(const p of players){
     const map=byPlayer.get(p.player_id);
     for(let i=0;i<questions.length;i++){
      const q=questions[i],a=map?.get(i),opened=i<Number(m.opened);
      yield [Number(p.rank),p.student_name,p.student_code,i+1,labels[q.category]||q.category||q.kind||"Multiple choice",
-      a?responseText(q,a.response):"",correctText(q),a?(a.correct?"Correct":"Incorrect"):(opened?"Not answered":"Not opened"),a?.correct?10:0,
+      a?responseText(q,a.response):"",correctText(q),a?(a.correct?"Correct":"Incorrect"):(opened?"Not answered":"Not opened"),a?.correct?10:0,a?.speed_rank==null?null:Number(a.speed_rank),Number(a?.speed_bonus||0),a?.correct?10+Number(a?.speed_bonus||0):0,
       opened?date(isoPlus(m.starts_at,i*Number(m.seconds))):null,a?date(a.answered_at):null,a?.response_seconds==null?null:Number(a.response_seconds)];
     }
    }
