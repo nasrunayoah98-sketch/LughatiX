@@ -13,11 +13,12 @@ const TYPES={
  "definition":["hard","Arabic definitions"],"context":["hard","Meaning in context"],"scramble":["hard","Arrange the letters"],"situation":["hard","Phrases for situations"]
 };
 let draft={key:"",text:"",matches:[],letters:[]};
+let historyOpen=false,historyLoading=false,historyRows=[],historyMore=false,exportBusy=false,historyMessage="";
 const keyboard=[..."ء أ إ آ ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي ى ة ؤ ئ َ ُ ِ ّ ْ ً ٌ ٍ".split(" ")," "];
 const statusNames={none:"No tournament",lobby:"Lobby open",countdown:"Starting soon",running:"In progress",results:"Final results"};
-function view(){return '<div class="welcome"><div><h1 lang="ar" dir="rtl">بُطُولَةُ الْمُفْرَدَاتِ</h1><p>Mufradat Tournament · Live competition</p></div><span class="pill">Separate tournament points</span></div><div id="lxTournamentRoot" class="lx-tournament"><div class="panel">Loading tournament…</div></div>';}
+function view(){return '<div class="welcome"><div><h1 lang="ar" dir="rtl">بُطُولَةُ الْمُفْرَدَاتِ</h1><p>Mufradat Tournament · Live competition</p></div><span class="pill">Separate tournament points</span></div>'+(isTeacher()?'<div class="lx-tourney-history-toolbar"><button class="btn btn-light" onclick="LughatiTournament.toggleHistory()">📊 Tournament History &amp; Excel</button></div><section id="lxTournamentHistory" class="lx-tourney-history" hidden></section>':'')+'<div id="lxTournamentRoot" class="lx-tournament"><div class="panel">Loading tournament…</div></div>';}
 function stop(){
- sequence++;clearInterval(poll);clearInterval(clock);poll=clock=null;state=null;loading=working=false;renderKey="";submittedKey="";joinPin="";joinError="";draft={key:"",text:"",matches:[],letters:[]};
+ sequence++;clearInterval(poll);clearInterval(clock);poll=clock=null;state=null;loading=working=false;renderKey="";submittedKey="";joinPin="";joinError="";draft={key:"",text:"",matches:[],letters:[]};historyOpen=false;historyLoading=false;historyRows=[];historyMore=false;exportBusy=false;historyMessage="";
 }
 function start(){
  stop();if(!onPage())return;
@@ -81,7 +82,7 @@ function matchView(s){
  let ctrl="";
  if(isTeacher()){
   if(s.owner){
-   ctrl='<div class="panel lx-tourney-controls"><h3>Host controls</h3>'+(s.pin?'<div class="lx-tourney-pin-card"><small>TOURNAMENT PIN · Share with students</small><strong dir="ltr">'+E(s.pin)+'</strong></div>':'')+'<p>'+E(s.phase==="lobby"?"Share the six-digit PIN and Tournament page with students. Start when your participants are ready.":s.phase==="results"?"Time is up. Review the final ranking, then end the tournament to reset every participant’s tournament points.":"You can monitor progress as the questions advance together.")+'</p><div class="lx-tourney-actions">'+
+   ctrl='<div class="panel lx-tourney-controls"><h3>Host controls</h3>'+(s.pin?'<div class="lx-tourney-pin-card"><small>TOURNAMENT PIN · Share with students</small><strong dir="ltr">'+E(s.pin)+'</strong></div>':'')+'<p>'+E(s.phase==="lobby"?"Share the six-digit PIN and Tournament page with students. Start when your participants are ready.":s.phase==="results"?"Time is up. Review the final ranking, then end the tournament to archive the report and reset every participant’s tournament points.":"You can monitor progress as the questions advance together.")+'</p><div class="lx-tourney-actions">'+
    (s.phase==="lobby"?'<button class="btn btn-primary" onclick="LughatiTournament.startMatch()" '+(s.participants<1?'disabled':'')+'>▶ Start tournament</button>':'')+
    '<button class="btn lx-tourney-danger" onclick="LughatiTournament.closeMatch()">'+(s.phase==="lobby"?"Cancel lobby":"End & reset points")+'</button></div></div>';
   }else ctrl='<div class="panel"><p>Another teacher is hosting this tournament. Only the host can start or close it.</p></div>';
@@ -262,11 +263,67 @@ function submitSpecial(){
  else if(q.kind==="type"){const val=$("lxTourneyTyped")?.value??draft.text;if(!val.trim()){toast("Type your answer first.");return;}answer(val);}
  else if(q.kind==="scramble"){if(draft.letters.length!==q.letters.length){toast("Use all the letters.");return;}answer(draft.letters.map(i=>q.letters[i]).join(""));}
 }
+function formatMYT(s){
+ if(!s)return "—";try{return new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",dateStyle:"medium",timeStyle:"short"}).format(new Date(s));}catch(_){return String(s);}
+}
+function historyAllowed(){return onPage()&&isTeacher()&&$("lxTournamentHistory");}
+function renderHistory(){
+ if(!historyAllowed())return;
+ const el=$("lxTournamentHistory");el.hidden=!historyOpen;
+ if(!historyOpen)return;
+ el.innerHTML='<div class="panel lx-history-panel"><div class="lx-tourney-board-head"><div><h2>Tournament History</h2><p>Final results for tournaments you hosted. Historical points do not affect the normal scoreboard.</p></div><button class="btn btn-light" onclick="LughatiTournament.toggleHistory()">Hide</button></div><p id="lxTournamentHistoryMessage" class="lx-history-status" role="status">'+E(historyMessage|| (historyLoading?"Loading archived tournaments…":""))+'</p>'+
+ (historyRows.length?'<div class="lx-tourney-scroll"><table class="lx-history-table"><thead><tr><th>Tournament</th><th>Closed (MYT)</th><th>Participants</th><th>Questions</th><th>Report</th></tr></thead><tbody>'+
+ historyRows.map(r=>'<tr><td><b>'+E(r.title)+'</b><br><small>'+E(r.chapter===0?"All chapters":"Chapter "+r.chapter)+' · '+E(LEVELS[r.difficulty]||"All levels")+'</small></td><td>'+E(formatMYT(r.closed_at))+'</td><td>'+E(r.participants)+'</td><td>'+E(r.total)+'</td><td><button class="btn btn-primary" onclick="LughatiTournament.exportReport('+Number(r.id)+')" '+(exportBusy?'disabled':'')+'>⬇ Excel (.xlsx)</button></td></tr>').join("")+'</tbody></table></div>':
+ '<p>'+(historyLoading?'Loading…':'No archived tournaments yet. End a tournament to save its report.')+'</p>')+
+ '<div class="lx-history-actions"><button class="btn btn-light" onclick="LughatiTournament.loadHistory(true)" '+(historyLoading||exportBusy?'disabled':'')+'>Refresh history</button>'+(historyMore?'<button class="btn btn-light" onclick="LughatiTournament.loadHistory(false)" '+(historyLoading||exportBusy?'disabled':'')+'>Load older tournaments</button>':'')+'</div></div>';
+}
+function toggleHistory(){
+ if(!historyAllowed())return;historyOpen=!historyOpen;renderHistory();if(historyOpen&&!historyRows.length&&!historyLoading)loadHistory(true);
+}
+async function loadHistory(reset=true){
+ if(!historyAllowed()||historyLoading||exportBusy)return;
+ const token=sequence;historyLoading=true;historyMessage="";renderHistory();
+ try{
+  const before=reset||!historyRows.length?null:historyRows[historyRows.length-1].id;
+  const {data,error}=await supabaseClient.rpc("lx_tournament_history",{p_before:before,p_limit:30});
+  if(token!==sequence||!historyAllowed())return;if(error)throw error;if(!Array.isArray(data))throw Error("Invalid history response");
+  historyRows=reset?data:historyRows.concat(data);historyMore=data.length===30;
+ }catch(e){if(token===sequence&&historyAllowed())historyMessage=modalError(e);}
+ finally{if(token===sequence&&historyAllowed()){historyLoading=false;renderHistory();}}
+}
+async function exportReport(id){
+ if(!historyAllowed()||exportBusy||!historyRows.some(r=>Number(r.id)===Number(id)))return;
+ const token=sequence;exportBusy=true;historyMessage="Loading tournament report…";renderHistory();
+ const progress=text=>{
+  if(token!==sequence||!historyAllowed())throw Error("Download cancelled");
+  historyMessage=text;const el=$("lxTournamentHistoryMessage");if(el)el.textContent=text;
+ };
+ try{
+  if(!window.LughatiTournamentXLSX)throw Error("Excel exporter not loaded. Refresh the page.");
+  const {data:report,error}=await supabaseClient.rpc("lx_tournament_report",{p_id:id});
+  if(error)throw error;progress("Loading archived answers…");
+  if(!report?.meta||!Array.isArray(report.players)||!Array.isArray(report.questions))throw Error("Invalid report response");
+  let answers=[],afterPlayer=null,afterQuestion=-1;
+  const expected=Number(report.meta.answer_count)||0;
+  while(answers.length<expected){
+   const {data:batch,error:err}=await supabaseClient.rpc("lx_tournament_report_answers",{p_id:id,p_after_player:afterPlayer,p_after_question:afterQuestion,p_limit:3000});
+   if(err)throw err;if(!Array.isArray(batch)||!batch.length)throw Error("Incomplete archive response. Please try again.");
+   const last=batch[batch.length-1];if(last.player_id===afterPlayer&&last.question_no===afterQuestion)throw Error("Archive pagination did not advance");
+   answers.push(...batch);afterPlayer=last.player_id;afterQuestion=last.question_no;
+   progress("Archived answers loaded: "+answers.length.toLocaleString()+" / "+expected.toLocaleString());
+  }
+  if(answers.length!==expected)throw Error("Archive count did not match. Please try again.");
+  progress("Building Excel workbook…");
+  const file=await window.LughatiTournamentXLSX.download(report,answers,progress);
+  progress("Excel download prepared: "+file);
+ }catch(e){if(token===sequence&&historyAllowed())historyMessage=modalError(e);}
+ finally{if(token===sequence&&historyAllowed()){exportBusy=false;renderHistory();}}
+}
 function closeMatch(){
  if(!state?.owner)return;
- if(!confirm("End this tournament and reset ALL tournament points to zero? Normal game points will remain unchanged."))return;
- act("lx_tournament_close",{p_id:state.id},()=>{notice="Tournament ended. Tournament points reset to 0.";seenMatch=true;});
+ if(!confirm("End this tournament? Results will be archived for Excel download, then all tournament points will reset to zero. Normal game points remain unchanged."))return;
+ act("lx_tournament_close",{p_id:state.id},()=>{notice="Tournament ended. Report archived in Tournament History. Tournament points reset to 0.";seenMatch=true;if(historyOpen)loadHistory(true);});
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&onPage())refresh();});
-window.LughatiTournament={view,start,stop,refresh,create,join,startMatch,answer,closeMatch,generatePin,setJoinPin,settingsChanged,setText,setMatch,typeKey,pickLetter,submitSpecial};
+window.LughatiTournament={view,start,stop,refresh,create,join,startMatch,answer,closeMatch,generatePin,setJoinPin,settingsChanged,setText,setMatch,typeKey,pickLetter,submitSpecial,toggleHistory,loadHistory,exportReport};
 })();
