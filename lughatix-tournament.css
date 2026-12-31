@@ -61,3 +61,23 @@
 .lx-tourney-join-form input{width:100%;box-sizing:border-box;border:1px solid #4b8ba3;background:#0d2439;border-radius:12px;padding:16px 12px;color:white;font-size:clamp(28px,6vw,40px);font-weight:800;letter-spacing:.2em;text-align:center;font-variant-numeric:tabular-nums}
 .lx-tourney-join-form input::placeholder{color:#89a9bb}
 .lx-tourney-pin-error{background:#412936;border:1px solid #a05b6c;border-radius:10px;padding:10px;color:#ffd3d9!important;margin:0!important}
+
+/* Flexible tournament formats. */
+.lx-tourney-hint{font-size:14px;color:#b5e2f3!important}
+.lx-tourney-ar mark{background:#f8ce64;color:#172b3a;padding:0 4px;border-radius:4px}
+.lx-tourney-image{width:min(380px,90%);margin:16px auto;border:2px solid #53849b;border-radius:12px;background-repeat:no-repeat}
+.lx-tourney-match{display:grid;gap:10px;max-width:680px;margin:18px auto;text-align:left}
+.lx-tourney-match label{display:grid;grid-template-columns:1fr 1.5fr;align-items:center;gap:12px;border:1px solid #335c75;padding:10px;border-radius:10px;background:#122b41}
+.lx-tourney-match label b{font-size:clamp(19px,3vw,27px);text-align:center}
+.lx-tourney-match select,.lx-tourney-typed input{min-width:0;width:100%;background:#0c2439;color:#edfaff;border:1px solid #477992;border-radius:9px;padding:10px;font:inherit;box-sizing:border-box}
+.lx-tourney-match select option{background:#122f45;color:#fff}
+.lx-tourney-typed{max-width:680px;margin:18px auto}
+.lx-tourney-typed input{font-size:30px;text-align:center;min-height:58px}
+.lx-tourney-keyboard,.lx-tourney-letters{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:14px 0}
+.lx-tourney-keyboard button,.lx-tourney-letters button{background:#173850;border:1px solid #487b93;border-radius:7px;color:#edfaff;min-width:36px;min-height:40px;padding:5px 9px;font-size:22px;cursor:pointer}
+.lx-tourney-letters button{font-size:30px;min-width:48px;min-height:52px}
+.lx-tourney-keyboard button:hover:not(:disabled),.lx-tourney-letters button:hover:not(:disabled){background:#27617b}
+.lx-tourney-built{font-size:35px;min-height:65px;padding:8px;border-radius:10px;border:1px dashed #4b8197;background:#0b2134;color:#e3f7ff}
+.lx-tourney-submit{margin:8px auto 0}
+.lx-tourney-answer-actions{justify-content:center}
+@media(max-width:480px){.lx-tourney-match label{grid-template-columns:1fr;gap:6px}.lx-tourney-keyboard button{min-width:32px;min-height:39px;padding:4px 6px}.lx-tourney-letters button{min-width:40px;min-height:45px}}

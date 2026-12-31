@@ -6,10 +6,18 @@ const shuffle=input=>{const a=[...input];for(let i=a.length-1;i>0;i--){const j=M
 let poll=null,clock=null,state=null,sequence=0,loading=false,working=false,offset=0,renderKey="",seenMatch=false,notice="",sessionId=null,submittedKey="",joinPin="",joinError="";
 const onPage=()=>Boolean(current&&activeView==="tournament"&&$("lxTournamentRoot"));
 const isTeacher=()=>current?.role==="teacher";
+const LEVELS={easy:"Beginner",medium:"Intermediate",hard:"Advanced",all:"All levels"};
+const TYPES={
+ "ar-en":["easy","Arabic → English"],"en-ar":["easy","English → Arabic"],"picture":["easy","Picture vocabulary"],"match":["easy","Match words"],"true-false":["easy","True / False"],
+ "relations":["medium","Synonyms & antonyms"],"fill":["medium","Type the missing word"],"odd":["medium","Odd one out"],"number":["medium","Singular, dual & plural"],
+ "definition":["hard","Arabic definitions"],"context":["hard","Meaning in context"],"scramble":["hard","Arrange the letters"],"situation":["hard","Phrases for situations"]
+};
+let draft={key:"",text:"",matches:[],letters:[]};
+const keyboard=[..."ء أ إ آ ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي ى ة ؤ ئ َ ُ ِ ّ ْ ً ٌ ٍ".split(" ")," "];
 const statusNames={none:"No tournament",lobby:"Lobby open",countdown:"Starting soon",running:"In progress",results:"Final results"};
 function view(){return '<div class="welcome"><div><h1 lang="ar" dir="rtl">بُطُولَةُ الْمُفْرَدَاتِ</h1><p>Mufradat Tournament · Live competition</p></div><span class="pill">Separate tournament points</span></div><div id="lxTournamentRoot" class="lx-tournament"><div class="panel">Loading tournament…</div></div>';}
 function stop(){
- sequence++;clearInterval(poll);clearInterval(clock);poll=clock=null;state=null;loading=working=false;renderKey="";submittedKey="";joinPin="";joinError="";
+ sequence++;clearInterval(poll);clearInterval(clock);poll=clock=null;state=null;loading=working=false;renderKey="";submittedKey="";joinPin="";joinError="";draft={key:"",text:"",matches:[],letters:[]};
 }
 function start(){
  stop();if(!onPage())return;
@@ -48,11 +56,14 @@ function randomPin(){
 }
 function generatePin(){const input=$("lxTournamentPin");if(input)input.value=randomPin();}
 function setJoinPin(el){joinPin=String(el.value||"").replace(/[^0-9]/g,"").slice(0,6);el.value=joinPin;joinError="";}
+function typeOptions(level){
+ return '<option value="all">All question types</option>'+Object.entries(TYPES).filter(([cat,t])=>level==="all"||t[0]===level).map(([cat,t])=>'<option value="'+E(cat)+'">'+E(t[1])+'</option>').join("");
+}
 function noMatch(){
  return isTeacher()?'<div class="panel lx-tourney-create"><h2>Create tournament</h2><p>Open a lobby for students, then start when everyone has joined.</p>'+ (notice?'<div class="lx-tourney-notice">'+E(notice)+'</div>':'')+
- '<form id="lxTournamentForm" onsubmit="event.preventDefault();LughatiTournament.create()"><label>Competition name<input id="lxTournamentTitle" maxlength="80" value="Mufradat Tournament" required></label><div class="lx-tourney-form-grid"><label>Chapter<select id="lxTournamentChapter">'+chapterOptions()+'</select></label>'+
- '<label>Question type<select id="lxTournamentType"><option value="mixed">Mixed vocabulary (translation & true/false)</option><option value="ar-en">Arabic → English</option><option value="en-ar">English → Arabic</option><option value="true-false">True / False</option></select></label>'+
- '<label>Questions<select id="lxTournamentCount"><option value="10">10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option></select></label><label>Time per question<select id="lxTournamentSeconds"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option></select></label></div>'+
+ '<form id="lxTournamentForm" onsubmit="event.preventDefault();LughatiTournament.create()"><label>Competition name<input id="lxTournamentTitle" maxlength="80" value="Mufradat Tournament" required></label><div class="lx-tourney-form-grid"><label>Chapter<select id="lxTournamentChapter" onchange="LughatiTournament.settingsChanged()">'+chapterOptions()+'</select></label>'+
+ '<label>Difficulty level<select id="lxTournamentLevel" onchange="LughatiTournament.settingsChanged()"><option value="all">All levels</option><option value="easy">Beginner</option><option value="medium">Intermediate</option><option value="hard">Advanced</option></select></label><label>Question type<select id="lxTournamentType" onchange="LughatiTournament.settingsChanged()">'+typeOptions("all")+'</select></label>'+
+ '<label>Number of questions (1 – 500)<input id="lxTournamentCount" type="number" inputmode="numeric" min="1" max="500" step="1" required value="10" oninput="LughatiTournament.settingsChanged()"><small id="lxTournamentAvailable" class="lx-tourney-small"></small></label><label>Time per question<select id="lxTournamentSeconds" onchange="LughatiTournament.settingsChanged()"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option></select></label></div>'+
  '<label>6-digit tournament PIN<div class="lx-tourney-pin-inputrow"><input id="lxTournamentPin" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" minlength="6" value="'+randomPin()+'" required aria-label="Six-digit tournament PIN"><button class="btn btn-light" type="button" onclick="LughatiTournament.generatePin()">Generate new PIN</button></div></label><p class="lx-tourney-small">Share this code only with participants. You can change all six digits before opening the lobby.</p><button class="btn btn-primary" type="submit">Open tournament lobby →</button></form><p class="lx-tourney-small">+10 tournament points per correct answer. Closing the tournament clears only tournament points. Permanent points remain unchanged.</p></div>':
  '<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">🏆</div><h2>'+ (seenMatch?"Tournament closed":"Waiting for a tournament") +'</h2><p>'+E(notice||"Your teacher will open the tournament lobby. Leave this page open to see it automatically.")+'</p><div class="lx-tourney-score">0 <small>tournament points</small></div><button class="btn btn-light" onclick="LughatiTournament.refresh()">Check now</button></div>';
 }
@@ -65,7 +76,7 @@ function board(s){
  }).join("")+'</tbody></table></div>':'<p>No participants yet.</p>')+'</div>';
 }
 function matchView(s){
- const title='<div class="panel lx-tourney-header"><div class="lx-tourney-header-top"><span class="lx-tourney-status status-'+E(s.phase)+'">'+E(statusNames[s.phase]||s.phase)+'</span><span id="lxTourneyConnection" class="lx-tourney-small">Live · refreshes every few seconds</span></div><h2>'+E(s.title)+'</h2><div class="lx-tourney-metrics"><div><small>Questions</small><strong>'+E(s.total)+'</strong></div><div><small>Seconds / question</small><strong>'+E(s.seconds)+'</strong></div><div><small>Players</small><strong>'+E(s.participants)+'</strong></div>'+(!isTeacher()?'<div><small>My tournament points</small><strong>'+E(s.my_points||0)+'</strong></div>':'')+'</div>'+
+ const title='<div class="panel lx-tourney-header"><div class="lx-tourney-header-top"><span class="lx-tourney-status status-'+E(s.phase)+'">'+E(statusNames[s.phase]||s.phase)+'</span><span id="lxTourneyConnection" class="lx-tourney-small">Live · refreshes every few seconds</span></div><h2>'+E(s.title)+'</h2><p class="lx-tourney-small">'+E(LEVELS[s.difficulty]||"All levels")+' · '+E(TYPES[s.question_type]?.[1]||"All question types")+'</p><div class="lx-tourney-metrics"><div><small>Questions</small><strong>'+E(s.total)+'</strong></div><div><small>Seconds / question</small><strong>'+E(s.seconds)+'</strong></div><div><small>Players</small><strong>'+E(s.participants)+'</strong></div>'+(!isTeacher()?'<div><small>My tournament points</small><strong>'+E(s.my_points||0)+'</strong></div>':'')+'</div>'+
  '<div class="lx-tourney-timer" id="lxTourneyTimer" aria-live="polite"></div><div class="lx-tourney-progress lx-tourney-time-track"><i id="lxTourneyTimeBar"></i></div></div>';
  let ctrl="";
  if(isTeacher()){
@@ -83,19 +94,50 @@ function matchView(s){
   ctrl='<div class="panel lx-tourney-empty"><div class="lx-tourney-icon">🏆</div><h2>Time is up!</h2><div class="lx-tourney-score">'+E(s.my_points)+' <small>tournament points</small></div><p>Final results are available until your teacher ends and resets the tournament. Your permanent points are unchanged.</p></div>'+board(s);
  }else if(s.phase==="running"&&s.question){
   const q=s.question,key=s.id+":"+s.index,done=s.answered||submittedKey===key;
-  ctrl='<div class="panel lx-tourney-question"><span class="pill">QUESTION '+E(Number(s.index)+1)+' / '+E(s.total)+'</span><p class="lx-tourney-prompt">'+E(q.prompt)+'</p>'+(q.ar?'<div class="lx-tourney-ar" dir="auto">'+E(q.ar)+'</div>':'')+(q.statement?'<p class="lx-tourney-statement" dir="auto">'+E(q.statement)+'</p>':'')+
-  '<div class="lx-tourney-options">'+q.options.map((o,i)=>'<button type="button" class="lx-tourney-option" onclick="LughatiTournament.answer('+i+')" '+(done?'disabled':'')+'><span>'+String.fromCharCode(65+i)+'</span><b dir="auto">'+E(o)+'</b></button>').join("")+'</div>'+
-  (done?'<p class="lx-tourney-notice">✓ Answer recorded. Wait for the next question.</p>':'<p class="lx-tourney-small">Choose one answer before the timer ends.</p>')+'</div>'+board(s);
+  if(draft.key!==key)draft={key,text:"",matches:[],letters:[]};
+  ctrl='<div class="panel lx-tourney-question"><span class="pill">QUESTION '+E(Number(s.index)+1)+' / '+E(s.total)+'</span><p class="lx-tourney-prompt">'+E(q.prompt)+'</p>'+questionPicture(q)+(q.ar?'<div class="lx-tourney-ar" dir="auto">'+contextText(q)+'</div>':'')+(q.statement?'<p class="lx-tourney-statement" dir="auto">'+E(q.statement)+'</p>':'')+(q.hint?'<p class="lx-tourney-hint">Hint: '+E(q.hint)+'</p>':'')+
+  questionControls(q,done)+
+  (done?'<p class="lx-tourney-notice">✓ Answer recorded. Wait for the next question.</p>':'<p class="lx-tourney-small">Submit your answer before the timer ends.</p>')+'</div>'+board(s);
  }else ctrl='<div class="panel">Waiting for the next question…</div>';
  return title+ctrl;
 }
+function contextText(q){
+ const text=String(q.ar||""),a=q.focus_start,b=q.focus_end;
+ if(Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>a&&b<=text.length)return E(text.slice(0,a))+'<mark>'+E(text.slice(a,b))+'</mark>'+E(text.slice(b));
+ return E(text);
+}
+function questionPicture(q){
+ if(Array.isArray(q.crop)&&q.crop.length===7){
+  const [file,W,H,x,y,w,h]=q.crop;
+  if(/^mufradat-c(?:[2-9]|1[0-2])\.webp$/.test(file)&&[W,H,x,y,w,h].every(Number.isFinite)&&W<=2000&&H<=2000&&w>0&&h>0&&x>=0&&y>=0&&x+w<=W&&y+h<=H&&W>w&&H>h){
+   return '<div class="lx-tourney-image" role="img" aria-label="Vocabulary illustration" style="aspect-ratio:'+w+'/'+h+';background-image:url('+file+');background-size:'+(100*W/w)+'% '+(100*H/h)+'%;background-position:'+(100*x/(W-w))+'% '+(100*y/(H-h))+'%"></div>';
+  }
+ }
+ if(Number.isInteger(q.image)&&q.image>=0&&q.image<32){
+  const i=q.image%16,atlas=q.image<16?"mufradat-pictures.webp":"mufradat-actions.webp";
+  return '<div class="lx-tourney-image" aria-label="Vocabulary illustration" role="img" style="aspect-ratio:1;background-image:url('+atlas+');background-size:400% 400%;background-position:'+(i%4)*100/3+'% '+Math.floor(i/4)*100/3+'%"></div>';
+ }
+ return "";
+}
+function questionControls(q,done){
+ const disabled=done?" disabled":"",kind=q.kind||"mcq";
+ if(kind==="match")return '<div class="lx-tourney-match">'+(q.left||[]).map((label,i)=>'<label><b dir="auto">'+E(label)+'</b><select id="lxTourneyMatch'+i+'" onchange="LughatiTournament.setMatch('+i+',this.value)"'+disabled+'><option value="">Select meaning</option>'+(q.right||[]).map((name,j)=>'<option value="'+j+'" '+(draft.matches[i]===j?'selected':'')+'>'+E(name)+'</option>').join("")+'</select></label>').join("")+'</div><button class="btn btn-primary lx-tourney-submit" onclick="LughatiTournament.submitSpecial()"'+disabled+'>Submit matches</button>';
+ if(kind==="type")return '<form class="lx-tourney-typed" onsubmit="event.preventDefault();LughatiTournament.submitSpecial()"><input id="lxTourneyTyped" dir="rtl" lang="ar" autocomplete="off" aria-label="Arabic answer" maxlength="500" value="'+E(draft.text)+'" oninput="LughatiTournament.setText(this.value)" placeholder="اكتب الإجابة هنا"'+disabled+'><div class="lx-tourney-keyboard">'+keyboard.map((k,i)=>'<button type="button" onclick="LughatiTournament.typeKey('+i+')"'+disabled+'>'+E(k===" "?"␣":k)+'</button>').join("")+'<button type="button" onclick="LughatiTournament.typeKey(-1)"'+disabled+'>⌫</button></div><button class="btn btn-primary lx-tourney-submit" type="submit"'+disabled+'>Submit answer</button></form>';
+ if(kind==="scramble"){
+  const letters=q.letters||[];
+  return '<div class="lx-tourney-built" dir="rtl">'+E(draft.letters.map(i=>letters[i]).join("")||"—")+'</div><div class="lx-tourney-letters">'+letters.map((l,i)=>'<button type="button" onclick="LughatiTournament.pickLetter('+i+')"'+(done||draft.letters.includes(i)?' disabled':'')+'>'+E(l)+'</button>').join("")+'</div><div class="lx-tourney-actions lx-tourney-answer-actions"><button class="btn btn-light" onclick="LughatiTournament.pickLetter(-1)"'+disabled+'>⌫ Undo</button><button class="btn btn-primary" onclick="LughatiTournament.submitSpecial()"'+disabled+'>Submit word</button></div>';
+ }
+ return '<div class="lx-tourney-options">'+(q.options||[]).map((o,i)=>'<button type="button" class="lx-tourney-option" onclick="LughatiTournament.answer('+i+')"'+disabled+'><span>'+String.fromCharCode(65+i)+'</span><b dir="auto">'+E(o)+'</b></button>').join("")+'</div>';
+}
 function render(force=false){
  if(!onPage()||!state)return;
- const key=JSON.stringify([state.phase,state.id,state.owner,state.joined,state.index,state.answered,state.my_points,state.participants,state.leaderboard,state.pin,submittedKey,notice,joinError]);
+ const key=JSON.stringify([state.phase,state.id,state.owner,state.joined,state.index,state.answered,state.my_points,state.participants,state.leaderboard,state.pin,state.difficulty,state.question_type,submittedKey,notice,joinError]);
  if(!force&&key===renderKey)return;
  // Preserve the previous form input values when waiting for a match.
  if(state.phase==="none"&&renderKey&&$("lxTournamentForm")&&!force){renderKey=key;return;}
+ if(!force&&state.phase==="running"&&draft.key===state.id+":"+state.index&&["lxTourneyTyped","lxTourneyMatch0","lxTourneyMatch1","lxTourneyMatch2","lxTourneyMatch3"].includes(document.activeElement?.id))return;
  $("lxTournamentRoot").innerHTML=state.phase==="none"?noMatch():matchView(state);renderKey=key;
+ if(state.phase==="none"&&isTeacher())settingsChanged();
 }
 function updateClock(){
  if(!state||!onPage())return;
@@ -107,23 +149,70 @@ function updateClock(){
  else if(state.phase==="running"){left=Math.max(0,start+(Number(state.index)+1)*seconds-now);text="Question "+(Number(state.index)+1)+" of "+state.total+" · "+Math.ceil(left/1000)+"s";pct=Math.min(100,left/seconds*100);}
  else if(state.phase==="results")text="Completed · waiting for host to reset";
  el.textContent=text;bar.style.width=pct+"%";
- if(state.phase==="running"&&left<=0){$("lxTournamentRoot").querySelectorAll(".lx-tourney-option").forEach(b=>b.disabled=true);}
+ if(state.phase==="running"&&left<=0){$("lxTournamentRoot").querySelectorAll(".lx-tourney-question button,.lx-tourney-question input,.lx-tourney-question select").forEach(b=>b.disabled=true);}
 }
-function selectedQuestions(chapter,type,count){
+function getPool(chapter,level,type){
  const bank=window.LUGHATIX_CHAPTERS||{};
  const chapters=chapter===0?Object.values(bank):[bank[chapter]];
- const types=type==="mixed"?["ar-en","en-ar","true-false"]:[type];
- const pool=chapters.filter(Boolean).flatMap(ch=>types.flatMap(t=>ch.bank[t]||[]));
- const picked=[],seen=new Set();
- for(const q of shuffle(pool)){
-  if(!Array.isArray(q.opts)||q.opts.length<2||q.opts.length>4||!q.opts.includes(q.a)||new Set(q.opts).size!==q.opts.length||q.image!=null||q.crop)continue;
-  const key=[q.q,q.ar,q.statement,q.a].join("|");if(seen.has(key))continue;seen.add(key);
+ const types=Object.keys(TYPES).filter(cat=>(level==="all"||TYPES[cat][0]===level)&&(type==="all"||cat===type));
+ return chapters.filter(Boolean).flatMap(ch=>types.flatMap(cat=>(ch.bank[cat]||[]).map(q=>({cat,q}))));
+}
+function isValid(entry){
+ const {cat,q}=entry;
+ if(!q||!q.q)return false;
+ if(cat==="match")return Array.isArray(q.pairs)&&q.pairs.length===4&&q.pairs.every(p=>Array.isArray(p)&&p.length===2)&&new Set(q.pairs.map(p=>p[0])).size===4&&new Set(q.pairs.map(p=>p[1])).size===4;
+ if(cat==="fill")return typeof q.a==="string"&&q.a.trim().length>0;
+ if(cat==="scramble")return typeof q.a==="string"&&Array.isArray(q.letters)&&q.letters.length>=2&&q.letters.length<=50;
+ if(cat==="picture"&&q.image==null&&!q.crop)return false;
+ return Array.isArray(q.opts)&&q.opts.length>=2&&q.opts.length<=4&&q.opts.includes(q.a)&&new Set(q.opts).size===q.opts.length;
+}
+const poolCache=new Map();
+function validPool(chapter,level,type){
+ const cacheKey=[chapter,level,type].join(":");
+ if(poolCache.has(cacheKey))return poolCache.get(cacheKey);
+ const seen=new Set();
+ const list=getPool(chapter,level,type).filter(entry=>{
+  if(!isValid(entry))return false;
+  const {cat,q}=entry;
+  const key=JSON.stringify([cat,q.q,q.ar,q.statement,q.a,q.crop,q.image,q.hint,q.start,q.end,q.opts?[...q.opts].sort():null,q.pairs,q.letters]);
+  if(seen.has(key))return false;seen.add(key);return true;
+ });
+ if(poolCache.size>=24)poolCache.delete(poolCache.keys().next().value);
+ if(list.length)poolCache.set(cacheKey,list);
+ return list;
+}
+function settingsChanged(){
+ const ch=$("lxTournamentChapter"),lev=$("lxTournamentLevel"),type=$("lxTournamentType"),count=$("lxTournamentCount"),info=$("lxTournamentAvailable");
+ if(!ch||!lev||!type||!count||!info)return;
+ const previous=type.value,options=typeOptions(lev.value);
+ if(type.dataset.level!==lev.value){type.innerHTML=options;type.dataset.level=lev.value;type.value=(previous==="all"||TYPES[previous]&&(lev.value==="all"||TYPES[previous][0]===lev.value))?previous:"all";}
+ const total=validPool(Number(ch.value),lev.value,type.value).length,max=Math.min(500,total);
+ count.max=String(Math.max(1,max));
+ const n=Number(count.value),minutes=n*Number($("lxTournamentSeconds")?.value||30)/60;
+ count.setCustomValidity(max<1?"No valid questions in this selection.":!Number.isInteger(n)||n<1||n>max?"Choose 1 to "+max+" available questions.":"");
+ info.textContent=total.toLocaleString()+" distinct questions available · Maximum "+max+(Number.isInteger(n)&&n>=1&&n<=max?" · Approx. "+Number(minutes.toFixed(1))+" min":"");
+}
+function selectedQuestions(chapter,level,type,count){
+ if(!Number.isInteger(count)||count<1||count>500)throw Error("Choose between 1 and 500 questions.");
+ const pool=shuffle(validPool(chapter,level,type));
+ if(pool.length<count)throw Error("Only "+pool.length+" questions are available. Reduce the count or choose more chapters or question types.");
+ // Prefer different stems before using variants with different distractors.
+ const first=[],later=[],stems=new Set();
+ for(const item of pool){const q=item.q,key=JSON.stringify([item.cat,q.q,q.ar,q.a,q.statement,q.crop,q.image,q.hint]);(stems.has(key)?later:first).push(item);stems.add(key);}
+ return first.concat(later).slice(0,count).map(({cat,q})=>{
+  const base={category:cat,prompt:String(q.q||"Choose the correct answer."),ar:String(q.ar||""),statement:String(q.statement||""),hint:String(q.hint||"")};
+  if(cat==="match"){
+   const left=q.pairs.map(p=>String(p[0])),right=shuffle(q.pairs.map(p=>String(p[1])));
+   return {...base,kind:"match",left,right,correct_match:q.pairs.map(p=>right.indexOf(String(p[1])))};
+  }
+  if(cat==="fill")return {...base,kind:"type",answer:String(q.a)};
+  if(cat==="scramble")return {...base,kind:"scramble",answer:String(q.a),letters:shuffle(q.letters.map(String))};
   const options=shuffle(q.opts.map(String));
-  picked.push({prompt:String(q.q||"Choose the correct answer."),ar:String(q.ar||""),statement:String(q.statement||""),options,correct:options.indexOf(String(q.a))});
-  if(picked.length===count)break;
- }
- if(picked.length<count)throw new Error("Not enough valid questions for this selection. Choose a different chapter or type.");
- return picked;
+  const result={...base,kind:"mcq",options,correct:options.indexOf(String(q.a))};
+  if(cat==="picture"){if(q.crop)result.crop=q.crop;else result.image=q.image;}
+  if(cat==="context"){result.focus_start=q.start;result.focus_end=q.end;}
+  return result;
+ });
 }
 async function act(fn,args,after){
  if(working||!onPage())return;
@@ -142,11 +231,11 @@ async function act(fn,args,after){
 }
 async function create(){
  try{
-  const title=$("lxTournamentTitle").value.trim(),chapter=Number($("lxTournamentChapter").value),type=$("lxTournamentType").value,count=Number($("lxTournamentCount").value),seconds=Number($("lxTournamentSeconds").value);
+  const title=$("lxTournamentTitle").value.trim(),chapter=Number($("lxTournamentChapter").value),level=$("lxTournamentLevel").value,type=$("lxTournamentType").value,count=Number($("lxTournamentCount").value),seconds=Number($("lxTournamentSeconds").value);
   const pin=$("lxTournamentPin")?.value.trim()||"";
   if(!/^[0-9]{6}$/.test(pin))throw new Error("Enter exactly six numeric digits for the PIN.");
-  const questions=selectedQuestions(chapter,type,count);
-  await act("lx_tournament_create",{p_title:title,p_chapter:chapter,p_seconds:seconds,p_questions:questions,p_pin:pin},()=>{notice="";});
+  const questions=selectedQuestions(chapter,level,type,count);
+  await act("lx_tournament_create",{p_title:title,p_chapter:chapter,p_seconds:seconds,p_questions:questions,p_pin:pin,p_level:level,p_question_type:type},()=>{notice="";});
  }catch(error){toast(modalError(error));}
 }
 function join(){
@@ -157,10 +246,21 @@ function join(){
  act("lx_tournament_join",{p_id:state.id,p_pin:pin},()=>{joinPin="";joinError="";});
 }
 function startMatch(){if(state?.phase==="lobby"&&state.owner)act("lx_tournament_start",{p_id:state.id});}
-function answer(i){
- if(!state||state.phase!=="running"||!state.question||state.answered||submittedKey===state.id+":"+state.index)return;
+function canAnswer(){return Boolean(state?.phase==="running"&&state.question&&!state.answered&&submittedKey!==state.id+":"+state.index&&!working);}
+function answer(response){
+ if(!canAnswer())return;
  const key=state.id+":"+state.index;
- act("lx_tournament_answer",{p_id:state.id,p_question:state.index,p_choice:i},()=>{submittedKey=key;});
+ act("lx_tournament_answer",{p_id:state.id,p_question:state.index,p_response:response},()=>{submittedKey=key;});
+}
+function setText(v){if(canAnswer())draft.text=String(v||"").slice(0,500);}
+function setMatch(i,v){if(canAnswer())draft.matches[i]=v===""?null:Number(v);}
+function typeKey(i){if(!canAnswer())return;const field=$("lxTourneyTyped");if(!field)return;const start=field.selectionStart??field.value.length,end=field.selectionEnd??start;const pos=i<0&&start===end?Math.max(0,start-1):start;field.setRangeText(i<0?"":keyboard[i],pos,end,"end");setText(field.value);field.focus();}
+function pickLetter(i){if(!canAnswer())return;const letters=state.question.letters||[];if(i===-1)draft.letters.pop();else if(Number.isInteger(i)&&i>=0&&i<letters.length&&!draft.letters.includes(i))draft.letters.push(i);render(true);}
+function submitSpecial(){
+ if(!canAnswer())return;const q=state.question;
+ if(q.kind==="match"){if(draft.matches.length!==4||Array.from({length:4},(_,i)=>draft.matches[i]).some(v=>!Number.isInteger(v))||new Set(draft.matches).size!==4){toast("Match every word to a different meaning.");return;}answer([...draft.matches]);}
+ else if(q.kind==="type"){const val=$("lxTourneyTyped")?.value??draft.text;if(!val.trim()){toast("Type your answer first.");return;}answer(val);}
+ else if(q.kind==="scramble"){if(draft.letters.length!==q.letters.length){toast("Use all the letters.");return;}answer(draft.letters.map(i=>q.letters[i]).join(""));}
 }
 function closeMatch(){
  if(!state?.owner)return;
@@ -168,5 +268,5 @@ function closeMatch(){
  act("lx_tournament_close",{p_id:state.id},()=>{notice="Tournament ended. Tournament points reset to 0.";seenMatch=true;});
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&onPage())refresh();});
-window.LughatiTournament={view,start,stop,refresh,create,join,startMatch,answer,closeMatch,generatePin,setJoinPin};
+window.LughatiTournament={view,start,stop,refresh,create,join,startMatch,answer,closeMatch,generatePin,setJoinPin,settingsChanged,setText,setMatch,typeKey,pickLetter,submitSpecial};
 })();
