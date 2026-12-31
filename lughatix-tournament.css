@@ -49,3 +49,15 @@
 .lx-tournament button:disabled{opacity:.55;cursor:default}
 .lx-tourney-error{border-color:#ac5163!important}
 @media(max-width:620px){.lx-tourney-metrics{grid-template-columns:1fr 1fr}.lx-tourney-form-grid,.lx-tourney-options{grid-template-columns:1fr}.lx-tourney-board th,.lx-tourney-board td{padding:9px 6px}.lx-tourney-actions button{width:100%}}
+
+/* Six-digit tournament PIN */
+.lx-tourney-pin-inputrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lx-tourney-pin-inputrow input{max-width:240px;flex:1;min-width:145px;letter-spacing:.22em;font-size:25px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.lx-tourney-pin-card{border:1px solid #478ba1;border-radius:14px;background:linear-gradient(150deg,#164b60,#0d253b);padding:16px;margin:12px 0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;box-shadow:0 0 20px #37cdf522}
+.lx-tourney-pin-card small{color:#b6eafa;font-size:12px;font-weight:700}
+.lx-tourney-pin-card strong{font-size:clamp(37px,7vw,62px);font-weight:850;letter-spacing:.2em;color:#f5fdff;text-shadow:0 0 12px #8ee8ff80;font-variant-numeric:tabular-nums;line-height:1.25}
+.lx-tourney-join-form{max-width:360px;margin:16px auto 0;display:grid;gap:12px;text-align:center}
+.lx-tourney-join-form label{font-weight:700;color:#c9e8f7;font-size:14px}
+.lx-tourney-join-form input{width:100%;box-sizing:border-box;border:1px solid #4b8ba3;background:#0d2439;border-radius:12px;padding:16px 12px;color:white;font-size:clamp(28px,6vw,40px);font-weight:800;letter-spacing:.2em;text-align:center;font-variant-numeric:tabular-nums}
+.lx-tourney-join-form input::placeholder{color:#89a9bb}
+.lx-tourney-pin-error{background:#412936;border:1px solid #a05b6c;border-radius:10px;padding:10px;color:#ffd3d9!important;margin:0!important}
