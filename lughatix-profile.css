@@ -59,3 +59,19 @@
 @media(max-width:400px){.lx-face-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.lx-wallet{gap:7px}}
 @media(prefers-reduced-motion:reduce){.student-nav-item:hover .student-nav-icon,.student-nav-item:focus-visible .student-nav-icon,.lx-game-choice:hover .student-nav-icon{animation:none;transform:none}}
 .lx-character.trousers-off:not(.robe) .lx-leg{background:linear-gradient(115deg,#fff5,transparent,#0004),#a7b5c5}
+
+/* Arab 3D portraits + robust sidebar flow; avatar cannot overlap name. */
+.side-user{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:7px!important;min-width:0}
+.side-user #avatar.lx-side-avatar{position:relative!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:88px!important;height:88px!important;min-width:88px!important;min-height:88px!important;flex:0 0 88px!important;overflow:hidden!important;margin:0 0 4px!important;border-radius:20px!important;background:radial-gradient(ellipse at 50% 45%,#235475,#11263e 75%)!important;border:1px solid #3f6e8b!important;box-shadow:0 0 12px #70e3ff29!important}
+.side-user #sideName,.side-user #sideRole{display:block!important;position:relative!important;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.35!important;z-index:1;margin:0!important}
+.side-user #sideName{font-size:15px!important}
+.lx-arab-portrait{display:block;flex:none;box-sizing:border-box;width:min(100%,245px);aspect-ratio:var(--portrait-aspect,1);background-image:url("lughatix-arab-avatars.webp");background-size:500% 200%;background-position:var(--portrait-x) var(--portrait-y);background-repeat:no-repeat;filter:drop-shadow(0 4px 8px #07142375);border-radius:16px}
+.lx-arab-portrait.mini{width:min(100%,76px);border-radius:10px;filter:none}
+.side-user #avatar .lx-arab-portrait{width:100%;height:100%;aspect-ratio:auto}
+.side-user #avatar .lx-character.mini{overflow:hidden}
+.lx-face-choice .lx-arab-portrait{width:100%;max-width:77px}
+.lx-avatar-mode{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.lx-avatar-mode .selected{border-color:#66eafa!important;background:#16465a!important;box-shadow:0 0 9px #40e0fa40!important}
+.lx-avatar-preview{min-height:254px;padding:7px}
+@media(max-width:400px){.side-user #avatar.lx-side-avatar{width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;flex-basis:76px!important}}
+.student-nav-icon .lx-arab-portrait.mini{display:block;width:100%;max-width:40px;aspect-ratio:1;margin:auto;border-radius:10px}

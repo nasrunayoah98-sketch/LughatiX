@@ -446,8 +446,8 @@ table th{color:#a6c7db}table td{color:#e3f1fd}tr:hover td{background:#2e57721e}
 </style>
 <link rel="stylesheet" href="mufradat.css">
 <link rel="stylesheet" href="lughatix-tournament.css?v=7">
-<link rel="stylesheet" href="lughatix-profile.css?v=2">
-<script src="lughatix-profile.js?v=2"></script>
+<link rel="stylesheet" href="lughatix-profile.css?v=3">
+<script src="lughatix-profile.js?v=3"></script>
 <link rel="stylesheet" href="lughatix-legendary.css?v=1">
 <script src="lughatix-legendary.js?v=1"></script>
 
@@ -807,7 +807,7 @@ login(user);
 
 });
 
-function login(u, playWelcome=true){current=u;lxNavHistory=[];window.syncLughatiPrayerSession?.();activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').classList.remove('lx-side-avatar');document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();window.LXProfile.start();beginWelcomeSong(playWelcome);}
+function login(u, playWelcome=true){current=u;lxNavHistory=[];window.syncLughatiPrayerSession?.();activeView="dashboard";document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').classList.remove('lx-side-avatar');document.getElementById('avatar').classList.add('lx-side-avatar');document.getElementById('avatar').innerHTML=window.LXProfile.avatar({face:0,avatar_style:'arab3d'},true);buildNav();render();window.LXProfile.start();beginWelcomeSong(playWelcome);}
 async function logout() {
     window.LughatiTournament?.stop();
     await window.LXProfile.stop();
@@ -844,7 +844,7 @@ function buildNav() {
     ];
     const section=['games','tournament'].includes(activeView)?'arabic-games':activeView;
     const nav=document.getElementById('nav');
-    nav.innerHTML=items.map(([id,icon,ar,en])=>`<button class="student-nav-item ${section===id?'active':''}" ${section===id?'aria-current="page"':''} onpointerenter="this.style.setProperty('--spin',Math.random()<.5?-1:1)" onclick="go('${id}')"><span class="student-nav-icon">${icon}</span><span class="student-nav-labels"><span class="student-nav-ar" lang="ar" dir="rtl">${ar}</span><span class="student-nav-en" lang="en">${en}</span></span></button>`).join('');
+    nav.innerHTML=items.map(([id,icon,ar,en])=>`<button class="student-nav-item ${section===id?'active':''}" ${section===id?'aria-current="page"':''} onpointerenter="this.style.setProperty('--spin',Math.random()<.5?-1:1)" onclick="go('${id}')"><span class="student-nav-icon">${id==='profile'?LXProfile.avatar({face:0,avatar_style:'arab3d'},true):icon}</span><span class="student-nav-labels"><span class="student-nav-ar" lang="ar" dir="rtl">${ar}</span><span class="student-nav-en" lang="en">${en}</span></span></button>`).join('');
     const back=document.getElementById('lxBack');if(back)back.hidden=activeView==='dashboard'&&!lxNavHistory.length;
 }
 function go(v,back=false){
